@@ -4,7 +4,11 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fx_research_agent.asia_range_compression import _outcome, evaluate_rows
+from fx_research_agent.asia_range_compression import (
+    _effective_evaluation_times,
+    _outcome,
+    evaluate_rows,
+)
 from fx_research_agent.campaigns import validate_campaign
 
 
@@ -83,6 +87,16 @@ class AsiaRangeCompressionTests(unittest.TestCase):
         self.assertEqual(self.campaign["exact_specification"]["target_r"], 1.5)
         self.assertEqual(len(self.campaign["controls"]), 3)
         self.assertFalse(self.campaign["authority"]["order_authority"])
+
+    def test_evaluation_time_is_clamped_to_latest_knowable_market_data(self):
+        evaluated_at, cutoff = _effective_evaluation_times(
+            "2026-11-25T05:14:09Z",
+            "2026-11-29T01:00:00Z",
+            "2026-11-27T22:00:00Z",
+        )
+
+        self.assertEqual(evaluated_at, "2026-11-27T22:00:00Z")
+        self.assertEqual(cutoff, "2026-11-27T22:00:00Z")
 
     def test_compressed_breakout_builds_paired_priced_event(self):
         candles, spreads, approval, evaluated = synthetic_market()

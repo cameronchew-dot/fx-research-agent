@@ -243,6 +243,10 @@ class ExperimentTests(unittest.TestCase):
 
         self.assertTrue(first["inserted"])
         self.assertFalse(second["inserted"])
+        self.assertEqual(
+            first["evaluation_logic_version"],
+            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V2",
+        )
         self.assertEqual(first["independent_episode_count"], 3)
         self.assertFalse(first["outcome_sources_pooled"])
         self.assertEqual(first["evidence_cutoff_utc"], "2026-10-13T10:00:00Z")

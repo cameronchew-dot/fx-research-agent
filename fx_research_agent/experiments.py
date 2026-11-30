@@ -15,6 +15,9 @@ from .market_data import resolve_payload_path, validate_manifest as validate_mar
 from .storage import canonical_json, insert_immutable, payload_hash
 
 
+EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V2"
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -772,7 +775,9 @@ def run_campaign(
         market_inbox_dir=market_inbox_dir,
         evaluated_at_utc=evaluated_at_utc,
     )
+    evaluation["evaluation_logic_version"] = EVALUATION_LOGIC_VERSION
     evidence_identity = {
+        "evaluation_logic_version": EVALUATION_LOGIC_VERSION,
         "experiment_id": evaluation["experiment_id"],
         "predeclared_at_utc": evaluation["predeclared_at_utc"],
         "evidence_manifest_ids": evaluation["evidence_manifest_ids"],

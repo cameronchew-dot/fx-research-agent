@@ -26,6 +26,18 @@ def _iso(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _effective_evaluation_times(
+    approval_time_utc: str,
+    requested_evaluation_time_utc: str,
+    snapshot_end_utc: str | None,
+) -> tuple[str, str]:
+    evidence_cutoff = min(
+        requested_evaluation_time_utc,
+        snapshot_end_utc or requested_evaluation_time_utc,
+    )
+    return max(approval_time_utc, evidence_cutoff), evidence_cutoff
+
+
 def _load_payload(path: Path) -> dict[str, Any]:
     if path.suffix == ".gz":
         with gzip.open(path, "rt", encoding="utf-8") as handle:
@@ -78,10 +90,18 @@ def load_market_rows(connection, inbox_dir: Path, instrument: str) -> dict[str, 
             if existing is not None and canonical_json(existing) != canonical_json(sample):
                 raise ValueError(f"conflicting immutable spread rewrite: {key}")
             spreads[key] = sample
+    snapshot_end_utc = max(
+        (
+            str(candle.get("candle_end_time_utc") or candle.get("candle_time_utc") or "")
+            for candle in candles.values()
+        ),
+        default="",
+    ) or None
     return {
         "manifest_ids": sorted(set(manifest_ids)),
         "candles": list(candles.values()),
         "spreads": list(spreads.values()),
+        "snapshot_end_utc": snapshot_end_utc,
     }
 
 
@@ -337,12 +357,18 @@ def build_market_evaluation(
     evaluated_at_utc: str,
 ) -> dict[str, Any]:
     market = load_market_rows(connection, market_inbox_dir, campaign["instrument"])
+    approval_time = str(experiment["approved_at_utc"])
+    effective_evaluation_time, evidence_cutoff = _effective_evaluation_times(
+        approval_time,
+        evaluated_at_utc,
+        market.get("snapshot_end_utc"),
+    )
     result = evaluate_rows(
         market["candles"],
         market["spreads"],
         campaign,
-        approval_time_utc=str(experiment["approved_at_utc"]),
-        evaluated_at_utc=evaluated_at_utc,
+        approval_time_utc=approval_time,
+        evaluated_at_utc=effective_evaluation_time,
     )
     report = {
         "outcome_source": SOURCE,
@@ -360,8 +386,8 @@ def build_market_evaluation(
         "experiment_id": experiment["experiment_id"],
         "campaign_payload_hash": experiment["campaign_payload_hash"],
         "predeclared_at_utc": experiment["approved_at_utc"],
-        "evaluated_at_utc": evaluated_at_utc,
-        "evidence_cutoff_utc": evaluated_at_utc,
+        "evaluated_at_utc": effective_evaluation_time,
+        "evidence_cutoff_utc": evidence_cutoff,
         "confirmatory_cutover_policy": "NEW_CAMPAIGN_REQUIRED_AFTER_DEVELOPMENT_REVIEW",
         "campaign_review": review,
         "confirmatory_cutover_at_utc": None,

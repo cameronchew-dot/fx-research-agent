@@ -7,6 +7,7 @@ from pathlib import Path
 from fx_research_agent.automation import (
     _build_progress_snapshot,
     _manifest_inputs_unchanged,
+    _should_skip_unchanged_inputs,
     load_policy,
     refresh_approved_campaigns,
     register_policy,
@@ -197,6 +198,37 @@ class AutomationPolicyTests(unittest.TestCase):
                 market_campaign,
                 ["EVIDENCE_1"],
                 ["MARKET_1", "MARKET_2"],
+            )
+        )
+
+    def test_scheduled_refresh_skips_unchanged_inputs_but_manual_refresh_does_not(self):
+        previous = {
+            "evidence_manifest_ids": [],
+            "market_data_manifest_ids": ["MARKET_1"],
+        }
+        campaign = {
+            "population": {
+                "source": "SEALED_MARKET_DATA_FORWARD_ONLY_AFTER_CAMPAIGN_APPROVAL"
+            }
+        }
+
+        self.assertTrue(
+            _should_skip_unchanged_inputs(
+                "DAILY_SCHEDULE", previous, campaign, [], ["MARKET_1"]
+            )
+        )
+        self.assertTrue(
+            _should_skip_unchanged_inputs(
+                "EVIDENCE_SYNC_THRESHOLD_CHECK",
+                previous,
+                campaign,
+                [],
+                ["MARKET_1"],
+            )
+        )
+        self.assertFalse(
+            _should_skip_unchanged_inputs(
+                "MANUAL", previous, campaign, [], ["MARKET_1"]
             )
         )
 

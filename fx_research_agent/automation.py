@@ -128,6 +128,25 @@ def _manifest_inputs_unchanged(
     return not market_native or previous.get("market_data_manifest_ids") == market_manifest_ids
 
 
+def _should_skip_unchanged_inputs(
+    trigger: str,
+    previous: dict[str, Any] | None,
+    campaign: dict[str, Any],
+    evidence_manifest_ids: list[str],
+    market_manifest_ids: list[str],
+) -> bool:
+    return (
+        trigger != "MANUAL"
+        and previous is not None
+        and _manifest_inputs_unchanged(
+            previous,
+            campaign,
+            evidence_manifest_ids,
+            market_manifest_ids,
+        )
+    )
+
+
 def _build_progress_snapshot(
     campaign_id: str,
     evaluation: dict[str, Any],
@@ -195,15 +214,12 @@ def refresh_approved_campaigns(
         instruments = campaign_instruments(campaign)
         current_evidence_manifest_ids = _current_evidence_manifest_ids(connection, instruments)
         current_market_manifest_ids = _current_market_manifest_ids(connection, instruments)
-        if (
-            trigger == "EVIDENCE_SYNC_THRESHOLD_CHECK"
-            and previous is not None
-            and _manifest_inputs_unchanged(
-                previous,
-                campaign,
-                current_evidence_manifest_ids,
-                current_market_manifest_ids,
-            )
+        if _should_skip_unchanged_inputs(
+            trigger,
+            previous,
+            campaign,
+            current_evidence_manifest_ids,
+            current_market_manifest_ids,
         ):
             campaigns.append(
                 {
