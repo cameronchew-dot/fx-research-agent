@@ -79,6 +79,23 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsupported data classes"):
                 validate_manifest(path)
 
+    def test_structured_quote_pressure_context_is_allowed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = self._payload()
+            payload["data_classes"].append("QUOTE_PRESSURE_CONTEXT")
+            payload["quote_pressure_context_facts"] = [
+                {
+                    "candidate_id": "C1",
+                    "status": "READY",
+                    "classification": "REVERSAL_SUPPORT",
+                    "as_of_utc": "2026-10-12T12:00:00Z",
+                }
+            ]
+            path = self._write_export(root, payload)
+
+            self.assertEqual(validate_manifest(path)["manifest_id"], "EVIDENCE_1")
+
 
 if __name__ == "__main__":
     unittest.main()
