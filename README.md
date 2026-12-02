@@ -498,11 +498,12 @@ python3 ops/cftc_tff_positioning_research.py
 Each batch uses its own locked Holm-Bonferroni familywise-error budget. No
 campaign can promote itself or affect a downstream system.
 
-The governed active set contains ten unique, approved batch members. The final
-two slots are assigned to the compressed Asia-range London breakout
-continuation and the paired London ORB V3 confirmation. Approved campaigns
-outside a registered batch remain visible but inactive: they are excluded from
-scheduled evaluation until a human assigns a governed slot.
+The governed active-set cap is ten unique, approved batch members. The
+compressed Asia-range London breakout continuation and paired London ORB V3
+confirmation occupy governed slots. Approved campaigns outside a registered
+batch remain visible but inactive: they are excluded from scheduled evaluation
+until a human assigns a governed slot. Mature negative campaigns are parked and
+stop consuming capacity while their immutable history remains available.
 
 `CAMPAIGN_EUR_PRIOR_WEEK_MONTH_FAILED_AUCTION_V1` counts only completed
 M15 events observed strictly after human approval, enters at the next M15 open
