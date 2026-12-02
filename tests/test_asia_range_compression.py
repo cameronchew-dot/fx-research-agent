@@ -1,4 +1,5 @@
 import json
+import copy
 import unittest
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -25,12 +26,13 @@ def synthetic_market(include_spread: bool = True):
     spreads = []
     current = date(2026, 9, 1)
     trading_days = []
-    while len(trading_days) < 21:
+    while len(trading_days) < 22:
         if current.weekday() < 5:
             trading_days.append(current)
         current += timedelta(days=1)
     for day_index, local_day in enumerate(trading_days):
-        compressed = day_index == 20
+        compressed = day_index == 21
+        breakout_day = day_index in {20, 21}
         base = 1.1000
         range_half = 0.00025 if compressed else 0.00050
         local_start = datetime.combine(local_day, time(0, 0), tzinfo=london)
@@ -41,11 +43,11 @@ def synthetic_market(include_spread: bool = True):
             high = base + range_half
             low = base - range_half
             close = base
-            if compressed and bar == 28:
-                close = base + 0.00040
+            if breakout_day and bar == 28:
+                close = base + (0.00040 if compressed else 0.00065)
                 high = close + 0.00002
-            if compressed and bar >= 29:
-                open_ = base + 0.00040
+            if breakout_day and bar >= 29:
+                open_ = base + (0.00040 if compressed else 0.00065)
                 close = open_
                 high = open_ + 0.00020
                 low = open_ - 0.00005
@@ -62,7 +64,7 @@ def synthetic_market(include_spread: bool = True):
                 "close": close,
                 "volume": 100,
             })
-        if compressed and include_spread:
+        if breakout_day and include_spread:
             decision = local_start + timedelta(hours=7, minutes=15)
             spreads.append({
                 "instrument": "EUR_USD",
@@ -111,6 +113,28 @@ class AsiaRangeCompressionTests(unittest.TestCase):
         self.assertEqual(result["summaries"]["OPPOSITE_DIRECTION_SAME_EVENT"]["priced_episode_count"], 1)
         self.assertEqual(result["summaries"]["ONE_COMPLETED_M15_SHIFT_SAME_DIRECTION"]["priced_episode_count"], 1)
         self.assertGreater(result["summaries"]["TREATMENT"]["average_net_r"], 1.0)
+
+    def test_sample_sufficiency_is_separate_from_success(self):
+        candles, spreads, approval, evaluated = synthetic_market()
+        approval = iso(
+            datetime.fromisoformat(approval.replace("Z", "+00:00"))
+            - timedelta(days=1)
+        )
+        campaign = copy.deepcopy(self.campaign)
+        campaign["review_gates"]["minimum_resolved_independent_treatment_episodes"] = 1
+        campaign["review_gates"]["minimum_resolved_independent_comparator_episodes"] = 1
+
+        result = evaluate_rows(
+            candles,
+            spreads,
+            campaign,
+            approval_time_utc=approval,
+            evaluated_at_utc=evaluated,
+        )
+
+        self.assertTrue(result["sample_gates_met"])
+        self.assertFalse(result["success_gates_met"])
+        self.assertEqual(result["gate_outcome"], "FAIL")
 
     def test_missing_timestamp_valid_spread_rejects_trigger(self):
         candles, spreads, approval, evaluated = synthetic_market(include_spread=False)

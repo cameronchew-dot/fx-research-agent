@@ -59,7 +59,10 @@ def review_campaign(
     if run is None:
         raise ValueError("campaign has no completed evaluation to review")
     evaluation = json.loads(run["payload_json"])
-    if evaluation.get("review_status") != "READY_FOR_HUMAN_REVIEW":
+    if evaluation.get("review_status") not in {
+        "READY_FOR_HUMAN_REVIEW",
+        "CONFIRMATORY_READY_FOR_HUMAN_REVIEW",
+    }:
         raise ValueError("latest campaign evaluation is not ready for human review")
 
     reviewed_at = reviewed_at_utc or utc_now()

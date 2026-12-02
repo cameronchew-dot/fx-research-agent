@@ -15,7 +15,7 @@ from .market_data import resolve_payload_path, validate_manifest as validate_mar
 from .storage import canonical_json, insert_immutable, payload_hash
 
 
-EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V2"
+EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V3"
 
 
 def utc_now() -> str:
@@ -102,9 +102,12 @@ def _source_reports(
                 for summary in treatment_temporal_halves.values()
             )
         )
-        gates_met = (
+        sample_gates_met = (
             treatment_metrics["priced_episode_count"] >= minimum_treatment
             and comparator_metrics["priced_episode_count"] >= minimum_comparator
+        )
+        success_gates_met = (
+            sample_gates_met
             and average_gate
             and lift_gate
             and positive_rate_gate
@@ -129,9 +132,19 @@ def _source_reports(
                 "remaining_comparator_episode_count": max(
                     0, minimum_comparator - comparator_metrics["priced_episode_count"]
                 ),
-                "sample_gates_met": gates_met,
+                "sample_gates_met": sample_gates_met,
+                "success_gates_met": success_gates_met,
+                "gate_outcome": (
+                    "PASS"
+                    if success_gates_met
+                    else "FAIL"
+                    if sample_gates_met
+                    else "PENDING"
+                ),
                 "result_interpretation": (
-                    "READY_FOR_HUMAN_REVIEW" if gates_met else "ACCRUING_NO_CONCLUSION"
+                    "READY_FOR_HUMAN_REVIEW"
+                    if sample_gates_met
+                    else "ACCRUING_NO_CONCLUSION"
                 ),
             }
         )

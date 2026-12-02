@@ -332,8 +332,16 @@ def evaluate_rows(
         for cohort, summary in summaries.items() if cohort != "TREATMENT"
     }
     minimum = int(campaign["review_gates"]["minimum_resolved_independent_treatment_episodes"])
-    gates_met = (
+    sample_gates_met = (
         summaries["TREATMENT"]["priced_episode_count"] >= minimum
+        and all(
+            summary["priced_episode_count"] >= minimum
+            for cohort, summary in summaries.items()
+            if cohort != "TREATMENT"
+        )
+    )
+    success_gates_met = (
+        sample_gates_met
         and treatment_average is not None and treatment_average > 0
         and summaries["TREATMENT"]["median_net_r"] is not None and summaries["TREATMENT"]["median_net_r"] >= 0
         and all(value is not None and value > 0 for value in lifts.values())
@@ -343,8 +351,20 @@ def evaluate_rows(
         "summaries": summaries,
         "average_net_r_lift_over_controls": lifts,
         "exclusions": dict(sorted(exclusions.items())),
-        "sample_gates_met": gates_met,
-        "review_status": "READY_FOR_HUMAN_REVIEW" if gates_met else "ACCRUING_NO_CONCLUSION",
+        "sample_gates_met": sample_gates_met,
+        "success_gates_met": success_gates_met,
+        "gate_outcome": (
+            "PASS"
+            if success_gates_met
+            else "FAIL"
+            if sample_gates_met
+            else "PENDING"
+        ),
+        "review_status": (
+            "READY_FOR_HUMAN_REVIEW"
+            if sample_gates_met
+            else "ACCRUING_NO_CONCLUSION"
+        ),
     }
 
 
@@ -377,6 +397,8 @@ def build_market_evaluation(
         "average_net_r_lift_over_controls": result["average_net_r_lift_over_controls"],
         "exclusions": result["exclusions"],
         "sample_gates_met": result["sample_gates_met"],
+        "success_gates_met": result["success_gates_met"],
+        "gate_outcome": result["gate_outcome"],
         "result_interpretation": result["review_status"],
     }
     review = latest_campaign_review(connection, campaign["campaign_id"])

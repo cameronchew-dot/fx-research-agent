@@ -537,6 +537,10 @@ daily local job refreshes all active governed evaluations at 17:00. Repeated ing
 with no new immutable evidence manifest skip evaluation work. Approved campaigns
 whose data is incomplete are explicitly skipped as `BLOCKED_DATA_READINESS`, so
 one unavailable literature dataset cannot disrupt the existing forward campaigns.
+Sample sufficiency and success criteria are reported separately. A campaign
+that reaches its locked treatment and comparator counts becomes ready for human
+review whether it passes or fails the directional performance gates; mature
+negative results can no longer remain in accrual indefinitely.
 
 Once per week while the FX market is closed, a bounded Anthropic Sonnet call
 may draft at most three hypotheses. It receives the registry, available data

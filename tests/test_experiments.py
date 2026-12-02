@@ -11,6 +11,7 @@ from fx_research_agent.campaign_reviews import review_campaign
 from fx_research_agent.evidence import register_manifest
 from fx_research_agent.experiments import (
     _hmm_direction_alignment,
+    _source_reports,
     _strategy_shadow_eligible_rows,
     run_campaign,
 )
@@ -245,7 +246,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(second["inserted"])
         self.assertEqual(
             first["evaluation_logic_version"],
-            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V2",
+            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V3",
         )
         self.assertEqual(first["independent_episode_count"], 3)
         self.assertFalse(first["outcome_sources_pooled"])
@@ -256,7 +257,44 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(counterfactual["comparator"]["independent_episode_count"], 1)
         self.assertEqual(counterfactual["average_net_r_lift"], 2.0)
         self.assertTrue(counterfactual["sample_gates_met"])
+        self.assertTrue(counterfactual["success_gates_met"])
+        self.assertEqual(counterfactual["gate_outcome"], "PASS")
         self.assertEqual(reports["FORWARD_SHADOW_ACTION"]["treatment"]["independent_episode_count"], 1)
+
+    def test_fully_sampled_negative_result_is_ready_for_rejection_review(self):
+        campaign = {
+            "review_gates": {
+                "minimum_resolved_independent_treatment_episodes": 1,
+                "minimum_resolved_independent_comparator_episodes": 1,
+                "treatment_average_net_r_must_be_positive": True,
+                "primary_lift_must_be_positive": True,
+            }
+        }
+        records = [
+            {
+                "outcome_source": "FORWARD_TEST",
+                "cohort": "TREATMENT",
+                "realized_net_r": -1.0,
+                "decision_time_utc": "2026-10-13T02:00:00Z",
+                "candidate_id": "T1",
+                "outcome_id": "OT1",
+            },
+            {
+                "outcome_source": "FORWARD_TEST",
+                "cohort": "COMPARATOR",
+                "realized_net_r": 1.0,
+                "decision_time_utc": "2026-10-13T03:00:00Z",
+                "candidate_id": "C1",
+                "outcome_id": "OC1",
+            },
+        ]
+
+        report = _source_reports(records, campaign)[0]
+
+        self.assertTrue(report["sample_gates_met"])
+        self.assertFalse(report["success_gates_met"])
+        self.assertEqual(report["gate_outcome"], "FAIL")
+        self.assertEqual(report["result_interpretation"], "READY_FOR_HUMAN_REVIEW")
 
     def test_human_review_starts_distinct_confirmatory_epoch(self):
         with tempfile.TemporaryDirectory() as directory:
