@@ -83,6 +83,19 @@ python3 ops/research_supervisor.py signal-context-forensics
 python3 ops/research_supervisor.py exit-management-research
 ```
 
+The quote-pressure confirmation is a governed migration of the trading
+agent's predeclared November 5 experiment. Its evidence export contains only
+structured, timestamp-valid context facts and `RULE_BASELINE` outcomes. The
+campaign verifies the embedded source-contract hash, preserves the original
+cutover, and keeps all execution authority disabled:
+
+```bash
+python3 ops/research_supervisor.py register-campaign \
+  config/campaigns/eur_quote_pressure_reversal_support_forward_v1.json
+python3 ops/research_supervisor.py register-batch \
+  config/batches/eur_quote_pressure_forward_v1.json
+```
+
 ## Signal context forensics
 
 The daily `signal-context-forensics` diagnostic reviews every resolved original

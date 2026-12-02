@@ -1,0 +1,127 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_QUOTE_PRESSURE_REVERSAL_SUPPORT_FORWARD_V1",
+  "hypothesis_id": "HYP_QUOTE_PRESSURE_REVERSAL_SUPPORT_FORWARD_V1",
+  "created_at_utc": "2026-12-02T21:20:33Z",
+  "state": "DRAFT",
+  "title": "EUR/USD quote-pressure reversal-support forward confirmation",
+  "instrument": "EUR_USD",
+  "mechanism_class": "QUOTE_PRESSURE_REVERSAL_SUPPORT",
+  "research_question": "Does the first timestamp-valid REVERSAL_SUPPORT quote-pressure state in an independent failed-auction level episode have positive average net R and outperform other ready quote-pressure states?",
+  "null_hypothesis": "REVERSAL_SUPPORT has non-positive average net R or does not outperform the locked AMBIGUOUS and BREAKOUT_RISK comparison population.",
+  "required_data_classes": [
+    "QUOTE_PRESSURE_CONTEXT",
+    "FORWARD_FAILED_AUCTION_EPISODES",
+    "FORWARD_RULE_BASELINE_OUTCOMES"
+  ],
+  "population": {
+    "source": "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1",
+    "candidate_family": "FAILED_AUCTION_AT_OBJECTIVE_LEVEL",
+    "allowed_levels": [
+      "PRIOR_DAY_HIGH",
+      "PRIOR_DAY_LOW",
+      "ASIA_SESSION_HIGH",
+      "ASIA_SESSION_LOW",
+      "LONDON_SESSION_HIGH",
+      "LONDON_SESSION_LOW",
+      "NY_SESSION_HIGH",
+      "NY_SESSION_LOW"
+    ],
+    "timeframe": "M15",
+    "outcome_horizon_m15_bars": 16,
+    "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"
+  },
+  "independence_unit": {
+    "unit": "FIRST_READY_QUOTE_PRESSURE_SNAPSHOT_PER_INDEPENDENT_LEVEL_EPISODE",
+    "multiple_arms_count_once": true,
+    "repeated_same_episode_candidates_count_once": true
+  },
+  "exact_specification": {
+    "cohort_rule": {
+      "type": "LOCKED_QUOTE_PRESSURE_CLASSIFICATION",
+      "treatment": "REVERSAL_SUPPORT",
+      "comparators": [
+        "AMBIGUOUS",
+        "BREAKOUT_RISK"
+      ]
+    },
+    "source_contract_hash": "9b4b83c3135e35b041937f293dbbbf36866bdcd4d0118caff5067ac848c122dd",
+    "source_contract": {
+      "schema": "EUR_AGENT_QUOTE_PRESSURE_FORWARD_CONTRACT_V1",
+      "hypothesis_id": "HYP_QUOTE_PRESSURE_REVERSAL_SUPPORT_FORWARD_V1",
+      "specification_status": "ACTIVE_FORWARD_SHADOW",
+      "frozen_at_utc": "2026-11-05T20:40:41Z",
+      "cutover_at_utc": "2026-11-05T20:40:41Z",
+      "source_context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+      "source_arm_id": "RULE_BASELINE",
+      "statement": "The first timestamp-valid REVERSAL_SUPPORT quote-pressure state in a post-cutover independent level episode has positive average net R and outperforms other ready quote-pressure states.",
+      "treatment_classification": "REVERSAL_SUPPORT",
+      "comparison_classifications": [
+        "AMBIGUOUS",
+        "BREAKOUT_RISK"
+      ],
+      "outcome_metric": "REALIZED_NET_R_UNCHANGED_SOURCE_GEOMETRY",
+      "first_review_gate": {
+        "minimum_treatment_episode_count": 15,
+        "minimum_comparison_episode_count": 30
+      },
+      "primary_endpoint": "TREATMENT_AVERAGE_NET_R_GREATER_THAN_ZERO_AND_GREATER_THAN_COMPARISON_AVERAGE_NET_R",
+      "secondary_endpoint": "TREATMENT_POSITIVE_RATE_GREATER_THAN_COMPARISON_POSITIVE_RATE",
+      "evaluation_unit": "FIRST_READY_QUOTE_PRESSURE_SNAPSHOT_PER_INDEPENDENT_LEVEL_EPISODE",
+      "discovery_rows_excluded": true,
+      "provider_calls_added": false,
+      "included_in_model_input": false,
+      "automatic_activation_allowed": false,
+      "execution_authority": false,
+      "live_enabled": false
+    }
+  },
+  "controls": [
+    {
+      "control_id": "OTHER_READY_QUOTE_PRESSURE_STATES",
+      "definition": "The first ready AMBIGUOUS or BREAKOUT_RISK snapshot in otherwise eligible independent episodes.",
+      "post_selection_mutation_allowed": false
+    },
+    {
+      "control_id": "ORIGINAL_SOURCE_CONTRACT_AND_CUTOVER",
+      "definition": "The exact November 5 source contract hash and cutover are enforced; the five earlier discovery rows remain excluded.",
+      "post_selection_mutation_allowed": false
+    }
+  ],
+  "metrics": {
+    "primary": "TREATMENT_AVERAGE_NET_R_AND_TREATMENT_MINUS_COMPARISON_AVERAGE_NET_R",
+    "expected_direction": "POSITIVE",
+    "secondary": [
+      "TREATMENT_POSITIVE_NET_R_RATE",
+      "COMPARISON_POSITIVE_NET_R_RATE",
+      "TREATMENT_MINUS_COMPARISON_POSITIVE_RATE",
+      "SAMPLE_COUNTS"
+    ],
+    "outcome_types_pooled": false
+  },
+  "review_gates": {
+    "minimum_resolved_independent_treatment_episodes": 15,
+    "minimum_resolved_independent_comparator_episodes": 30,
+    "treatment_average_net_r_must_be_positive": true,
+    "primary_lift_must_be_positive": true,
+    "review_is_not_promotion": true
+  },
+  "multiple_comparisons_policy": {
+    "confirmatory_slice_count": 1,
+    "only_confirmatory_slice": "REVERSAL_SUPPORT_VS_OTHER_READY_STATES",
+    "all_other_breakdowns": "DESCRIPTIVE_ONLY",
+    "parameter_sweeps_allowed": false
+  },
+  "stopping_rules": {
+    "no_early_success_declaration": true,
+    "no_early_parameter_retuning": true,
+    "review_only_after_declared_sample_gates": true
+  },
+  "authority": {
+    "automatic_approval": false,
+    "automatic_execution": false,
+    "downstream_activation": false,
+    "order_authority": false
+  }
+}

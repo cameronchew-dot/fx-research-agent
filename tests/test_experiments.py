@@ -11,11 +11,12 @@ from fx_research_agent.campaign_reviews import review_campaign
 from fx_research_agent.evidence import register_manifest
 from fx_research_agent.experiments import (
     _hmm_direction_alignment,
+    _quote_pressure_eligible_rows,
     _source_reports,
     _strategy_shadow_eligible_rows,
     run_campaign,
 )
-from fx_research_agent.storage import initialize
+from fx_research_agent.storage import initialize, payload_hash
 from tests.test_campaigns import campaign_payload
 
 
@@ -246,7 +247,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(second["inserted"])
         self.assertEqual(
             first["evaluation_logic_version"],
-            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V3",
+            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V4",
         )
         self.assertEqual(first["independent_episode_count"], 3)
         self.assertFalse(first["outcome_sources_pooled"])
@@ -260,6 +261,83 @@ class ExperimentTests(unittest.TestCase):
         self.assertTrue(counterfactual["success_gates_met"])
         self.assertEqual(counterfactual["gate_outcome"], "PASS")
         self.assertEqual(reports["FORWARD_SHADOW_ACTION"]["treatment"]["independent_episode_count"], 1)
+
+    def test_locked_quote_pressure_contract_preserves_original_forward_cutover(self):
+        source_contract = {
+            "source_context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+            "source_arm_id": "RULE_BASELINE",
+            "cutover_at_utc": "2026-11-05T20:40:41Z",
+            "treatment_classification": "REVERSAL_SUPPORT",
+            "comparison_classifications": ["AMBIGUOUS", "BREAKOUT_RISK"],
+            "execution_authority": False,
+        }
+        campaign = {
+            "instrument": "EUR_USD",
+            "population": {
+                "timeframe": "M15",
+                "allowed_levels": ["PRIOR_DAY_HIGH"],
+                "outcome_horizon_m15_bars": 16,
+                "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+                "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+            },
+            "exact_specification": {
+                "source_contract": source_contract,
+                "source_contract_hash": payload_hash(source_contract),
+            },
+        }
+        candidates = {}
+        contexts = {}
+        outcomes = {}
+        for index, decision_time, classification, net_r in (
+            (1, "2026-11-05T20:30:00Z", "REVERSAL_SUPPORT", 5.0),
+            (2, "2026-11-05T21:00:00Z", "REVERSAL_SUPPORT", 1.0),
+            (3, "2026-11-05T21:15:00Z", "AMBIGUOUS", -1.0),
+            (4, "2026-11-05T21:30:00Z", "REVERSAL_SUPPORT", 9.0),
+        ):
+            candidate_id = f"C{index}"
+            episode_id = "E2" if index == 4 else f"E{index}"
+            candidates[candidate_id] = {
+                "candidate_id": candidate_id,
+                "episode_id": episode_id,
+                "instrument": "EUR_USD",
+                "mechanism_class": "OBJECTIVE_LEVEL_FAILED_AUCTION",
+                "base_timeframe": "M15",
+                "level_signature": "PRIOR_DAY_HIGH",
+                "decision_time_utc": decision_time,
+            }
+            contexts[candidate_id] = {
+                "candidate_id": candidate_id,
+                "episode_id": episode_id,
+                "context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+                "status": "READY",
+                "as_of_utc": decision_time,
+                "classification": classification,
+            }
+            outcomes[candidate_id] = {
+                "outcome_id": f"O{index}",
+                "candidate_id": candidate_id,
+                "arm_id": "RULE_BASELINE",
+                "observed_at_utc": "2026-11-06T02:00:00Z",
+                "outcome_source": "FORWARD_SHADOW_ACTION",
+                "realized_net_r": net_r,
+                "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+                "horizon_bars": 16,
+                "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+            }
+        rows = _quote_pressure_eligible_rows(
+            {
+                "candidates": candidates,
+                "quote_pressure_contexts": contexts,
+                "outcomes": outcomes,
+            },
+            campaign,
+            "2026-11-06T03:00:00Z",
+        )
+
+        self.assertEqual(
+            {(row["candidate_id"], row["cohort"]) for row in rows},
+            {("C2", "TREATMENT"), ("C3", "COMPARATOR")},
+        )
 
     def test_fully_sampled_negative_result_is_ready_for_rejection_review(self):
         campaign = {

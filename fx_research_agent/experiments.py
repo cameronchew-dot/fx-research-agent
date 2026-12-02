@@ -15,7 +15,7 @@ from .market_data import resolve_payload_path, validate_manifest as validate_mar
 from .storage import canonical_json, insert_immutable, payload_hash
 
 
-EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V3"
+EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V4"
 
 
 def utc_now() -> str:
@@ -165,6 +165,7 @@ def _merge_immutable(target: dict[str, dict[str, Any]], records: list[Any], key:
 def _load_evidence(connection, inbox_dir: Path, instrument: str) -> dict[str, Any]:
     candidates: dict[str, dict[str, Any]] = {}
     contexts: dict[str, dict[str, Any]] = {}
+    quote_pressure_contexts: dict[str, dict[str, Any]] = {}
     outcomes: dict[str, dict[str, Any]] = {}
     strategy_events: dict[str, dict[str, Any]] = {}
     strategy_outcomes: dict[str, dict[str, Any]] = {}
@@ -189,6 +190,12 @@ def _load_evidence(connection, inbox_dir: Path, instrument: str) -> dict[str, An
         snapshot_end_utc = max(snapshot_end_utc or "", str(manifest.get("window_end_utc") or "")) or snapshot_end_utc
         _merge_immutable(candidates, payload.get("candidate_episode_facts", []), "candidate_id", "candidate")
         _merge_immutable(contexts, payload.get("trend_location_range_context_facts", []), "candidate_id", "context")
+        _merge_immutable(
+            quote_pressure_contexts,
+            payload.get("quote_pressure_context_facts", []),
+            "candidate_id",
+            "quote-pressure context",
+        )
         _merge_immutable(outcomes, payload.get("rule_baseline_outcome_facts", []), "outcome_id", "outcome")
         _merge_immutable(strategy_events, payload.get("strategy_shadow_event_facts", []), "event_id", "strategy event")
         _merge_immutable(strategy_outcomes, payload.get("strategy_shadow_outcome_facts", []), "outcome_id", "strategy outcome")
@@ -197,10 +204,110 @@ def _load_evidence(connection, inbox_dir: Path, instrument: str) -> dict[str, An
         "snapshot_end_utc": snapshot_end_utc,
         "candidates": candidates,
         "contexts": contexts,
+        "quote_pressure_contexts": quote_pressure_contexts,
         "outcomes": outcomes,
         "strategy_events": strategy_events,
         "strategy_outcomes": strategy_outcomes,
     }
+
+
+def _quote_pressure_eligible_rows(
+    evidence: dict[str, Any],
+    campaign: dict[str, Any],
+    evaluated_at: str,
+) -> list[dict[str, Any]]:
+    population = campaign["population"]
+    specification = campaign["exact_specification"]
+    source_contract = specification["source_contract"]
+    expected_hash = str(specification["source_contract_hash"])
+    if payload_hash(source_contract) != expected_hash:
+        raise ValueError("quote-pressure source contract hash mismatch")
+    if source_contract.get("execution_authority") is not False:
+        raise ValueError("quote-pressure source contract must remain non-executing")
+
+    cutover = str(source_contract["cutover_at_utc"])
+    treatment = str(source_contract["treatment_classification"])
+    comparisons = {
+        str(value) for value in source_contract["comparison_classifications"]
+    }
+    first_ready_by_episode: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+    for candidate in sorted(
+        evidence["candidates"].values(),
+        key=lambda value: (
+            str(value.get("decision_time_utc") or ""),
+            str(value.get("candidate_id") or ""),
+        ),
+    ):
+        candidate_id = str(candidate.get("candidate_id") or "")
+        context = evidence["quote_pressure_contexts"].get(candidate_id)
+        if not context or context.get("status") != "READY":
+            continue
+        decision_time = str(candidate.get("decision_time_utc") or "")
+        if decision_time < cutover or decision_time > evaluated_at:
+            continue
+        if str(context.get("as_of_utc") or "") > decision_time:
+            continue
+        if context.get("context_schema") != source_contract["source_context_schema"]:
+            continue
+        if candidate.get("instrument") != campaign["instrument"]:
+            continue
+        if candidate.get("mechanism_class") != "OBJECTIVE_LEVEL_FAILED_AUCTION":
+            continue
+        if candidate.get("base_timeframe") != population["timeframe"]:
+            continue
+        if not _candidate_levels_allowed(candidate, population["allowed_levels"]):
+            continue
+        episode_id = str(context.get("episode_id") or candidate.get("episode_id") or "")
+        if not episode_id:
+            continue
+        first_ready_by_episode.setdefault(episode_id, (candidate, context))
+
+    outcomes_by_candidate: dict[str, list[dict[str, Any]]] = {}
+    for outcome in evidence["outcomes"].values():
+        outcomes_by_candidate.setdefault(str(outcome.get("candidate_id") or ""), []).append(outcome)
+
+    rows = []
+    for episode_id, (candidate, context) in first_ready_by_episode.items():
+        classification = str(context.get("classification") or "")
+        if classification == treatment:
+            cohort = "TREATMENT"
+        elif classification in comparisons:
+            cohort = "COMPARATOR"
+        else:
+            continue
+        for outcome in sorted(
+            outcomes_by_candidate.get(str(candidate["candidate_id"]), []),
+            key=lambda value: (
+                str(value.get("observed_at_utc") or ""),
+                str(value.get("outcome_id") or ""),
+            ),
+        ):
+            if outcome.get("arm_id") != source_contract["source_arm_id"]:
+                continue
+            if str(outcome.get("observed_at_utc") or "") > evaluated_at:
+                continue
+            if outcome.get("entry_model") != population["entry_model"]:
+                continue
+            if outcome.get("horizon_bars") != population["outcome_horizon_m15_bars"]:
+                continue
+            if outcome.get("same_bar_tie_policy") != population["same_bar_tie_policy"]:
+                continue
+            rows.append(
+                {
+                    "episode_id": episode_id,
+                    "candidate_id": candidate["candidate_id"],
+                    "decision_time_utc": candidate["decision_time_utc"],
+                    "outcome_id": outcome["outcome_id"],
+                    "observed_at_utc": outcome["observed_at_utc"],
+                    "outcome_source": outcome["outcome_source"],
+                    "realized_net_r": outcome.get("realized_net_r"),
+                    "cohort": cohort,
+                    "cohort_label": classification,
+                    "source_contract_hash": expected_hash,
+                }
+            )
+            break
+    return rows
 
 
 def _strategy_shadow_eligible_rows(
@@ -670,9 +777,16 @@ def build_evaluation(
     evaluated_at = max(approval_time, evidence_cutoff)
 
     eligible: list[dict[str, Any]] = []
-    if campaign["population"].get("source") == "EUR_AGENT_STRATEGY_SHADOW_FORWARD_ONLY":
+    source = campaign["population"].get("source")
+    if source == "EUR_AGENT_STRATEGY_SHADOW_FORWARD_ONLY":
         eligible = _strategy_shadow_eligible_rows(
             evidence, campaign, approval_time, evidence_cutoff
+        )
+    elif source == "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1":
+        eligible = _quote_pressure_eligible_rows(
+            evidence,
+            campaign,
+            evidence_cutoff,
         )
     else:
         outcome_by_candidate: dict[str, list[dict[str, Any]]] = {}
@@ -704,9 +818,7 @@ def build_evaluation(
     ):
         first_per_episode.setdefault(str(record["episode_id"]), record)
     episode_unique = list(first_per_episode.values())
-    strategy_shadow_source = (
-        campaign["population"].get("source") == "EUR_AGENT_STRATEGY_SHADOW_FORWARD_ONLY"
-    )
+    strategy_shadow_source = source == "EUR_AGENT_STRATEGY_SHADOW_FORWARD_ONLY"
     if strategy_shadow_source:
         independent = _deduplicate_fixed_horizon_windows(
             episode_unique,
@@ -756,7 +868,17 @@ def build_evaluation(
         "confirmatory_cutover_policy": "CANDIDATE_DECISION_TIME_STRICTLY_AFTER_CAMPAIGN_REVIEW",
         "campaign_review": campaign_review,
         "confirmatory_cutover_at_utc": confirmatory_cutover,
-        "legacy_preapproval_evidence_excluded": True,
+        "legacy_preapproval_evidence_excluded": (
+            source != "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1"
+        ),
+        "externally_predeclared_source_contract_enforced": (
+            source == "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1"
+        ),
+        "evidence_cutover_at_utc": (
+            campaign["exact_specification"]["source_contract"]["cutover_at_utc"]
+            if source == "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1"
+            else approval_time
+        ),
         "evidence_manifest_ids": evidence["manifest_ids"],
         "market_data_manifest_ids": market["manifest_ids"],
         "eligible_candidate_count_before_episode_deduplication": len(eligible),

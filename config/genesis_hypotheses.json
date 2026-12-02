@@ -34,6 +34,28 @@
       "next_action": "REVIEW_AT_30_INDEPENDENT_EPISODES"
     },
     {
+      "hypothesis_id": "HYP_QUOTE_PRESSURE_REVERSAL_SUPPORT_FORWARD_V1",
+      "proposed_at_utc": "2026-11-05T20:40:41Z",
+      "proposed_by": "OPERATOR_AND_CODEX_PREDECLARED_IN_EUR_AGENT",
+      "state": "TESTING",
+      "hypothesis_type": "MICROSTRUCTURE_CONTEXT_CONFIRMATION",
+      "classification": "CONTEXT",
+      "priority": 2,
+      "statement": "The first timestamp-valid REVERSAL_SUPPORT quote-pressure state in a post-cutover independent level episode has positive average net R and outperforms other ready quote-pressure states.",
+      "data_requirements": [
+        "QUOTE_PRESSURE_CONTEXT",
+        "FORWARD_FAILED_AUCTION_EPISODES",
+        "FORWARD_RULE_BASELINE_OUTCOMES"
+      ],
+      "dependencies": [
+        "EUR_AGENT_QUOTE_PRESSURE_FORWARD_CONTRACT_V1",
+        "LOCKED_2026_11_05_CUTOVER"
+      ],
+      "expected_frequency": "ONE_FIRST_READY_SNAPSHOT_PER_INDEPENDENT_LEVEL_EPISODE",
+      "overlap_notes": "Formal governed migration of the existing forward-only trading-agent hypothesis; it creates no new trigger or provider call.",
+      "next_action": "COLLECT_TO_15_REVERSAL_SUPPORT_AND_30_COMPARISON_EPISODES"
+    },
+    {
       "hypothesis_id": "HYP_LEVEL_TOUCH_DEGRADATION_V1_PROPOSED",
       "proposed_at_utc": "2026-10-12T00:00:02Z",
       "proposed_by": "OPERATOR_AND_CODEX",

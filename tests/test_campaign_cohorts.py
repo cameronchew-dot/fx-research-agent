@@ -29,6 +29,10 @@ class CampaignCohortTests(unittest.TestCase):
             / "config"
             / "campaigns"
             / "g10_cross_sectional_momentum_v1.json",
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_quote_pressure_reversal_support_forward_v1.json",
         ]
         for path in paths:
             campaign = load_campaign(path)
@@ -37,6 +41,26 @@ class CampaignCohortTests(unittest.TestCase):
             self.assertFalse(campaign["authority"]["automatic_execution"])
             self.assertFalse(campaign["authority"]["downstream_activation"])
             self.assertFalse(campaign["authority"]["order_authority"])
+
+    def test_quote_pressure_campaign_embeds_the_original_locked_contract(self):
+        campaign = load_campaign(
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_quote_pressure_reversal_support_forward_v1.json"
+        )
+        specification = campaign["exact_specification"]
+        self.assertEqual(
+            specification["source_contract_hash"],
+            "9b4b83c3135e35b041937f293dbbbf36866bdcd4d0118caff5067ac848c122dd",
+        )
+        self.assertEqual(
+            specification["source_contract"]["cutover_at_utc"],
+            "2026-11-05T20:40:41Z",
+        )
+        self.assertFalse(
+            specification["source_contract"]["execution_authority"]
+        )
 
     def test_g10_momentum_has_one_confirmatory_strategy(self):
         campaign = load_campaign(
