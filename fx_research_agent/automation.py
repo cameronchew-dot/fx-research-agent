@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .campaigns import campaign_data_readiness, campaign_instruments, campaign_state
-from .batches import active_slot_count
+from .batches import active_campaign_ids, active_slot_count
 from .experiments import build_evaluation, run_campaign
 from .storage import insert_immutable, payload_hash
 
@@ -79,8 +79,7 @@ def current_policy(connection) -> dict[str, Any]:
 
 
 def _approved_campaign_ids(connection) -> list[str]:
-    rows = connection.execute("SELECT campaign_id FROM research_campaigns ORDER BY created_at_utc, campaign_id").fetchall()
-    return [str(row["campaign_id"]) for row in rows if campaign_state(connection, row["campaign_id"]) == "APPROVED"]
+    return active_campaign_ids(connection)
 
 
 def _latest_progress(connection, campaign_id: str) -> dict[str, Any] | None:
@@ -295,13 +294,26 @@ def refresh_approved_campaigns(
 
 def automation_status(connection) -> dict[str, Any]:
     policy = current_policy(connection)
+    active_campaigns_ids = active_campaign_ids(connection)
     active_campaigns = active_slot_count(connection)
+    all_campaign_rows = connection.execute(
+        "SELECT campaign_id FROM research_campaigns ORDER BY created_at_utc, campaign_id"
+    ).fetchall()
+    approved_unbatched_ids = [
+        str(row["campaign_id"])
+        for row in all_campaign_rows
+        if campaign_state(connection, str(row["campaign_id"])) == "APPROVED"
+        and str(row["campaign_id"]) not in active_campaigns_ids
+    ]
     return {
         "policy_id": policy["policy_id"],
         "provider": policy["provider"],
         "model": policy["model"],
         "campaign_slot_limit": policy["campaign_slot_limit"],
         "active_campaign_count": active_campaigns,
+        "active_campaign_ids": active_campaigns_ids,
+        "approved_unbatched_campaign_count": len(approved_unbatched_ids),
+        "approved_unbatched_campaign_ids": approved_unbatched_ids,
         "available_campaign_slot_count": max(
             0, int(policy["campaign_slot_limit"]) - active_campaigns
         ),

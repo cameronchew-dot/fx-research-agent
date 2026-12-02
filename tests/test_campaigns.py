@@ -92,6 +92,61 @@ class CampaignTests(unittest.TestCase):
         self.assertFalse(result["automatic_execution"])
         self.assertEqual(self.connection.execute("SELECT COUNT(*) FROM experiment_specs").fetchone()[0], 1)
 
+    def test_approval_cannot_activate_eleventh_batched_campaign(self):
+        with tempfile.TemporaryDirectory() as directory:
+            registered = register_campaign(self.connection, self._path(Path(directory)))
+        for index in range(10):
+            campaign_id = f"ACTIVE_{index}"
+            self.connection.execute(
+                "INSERT INTO research_campaigns VALUES (?,?,?,?)",
+                (campaign_id, f"hash-{index}", "{}", "2026-10-13T00:00:00Z"),
+            )
+            self.connection.execute(
+                "INSERT INTO campaign_events VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    f"{campaign_id}:APPROVED",
+                    campaign_id,
+                    "APPROVED",
+                    "2026-10-13T01:00:00Z",
+                    "CAMERON",
+                    "reviewed",
+                    f"event-hash-{index}",
+                    "{}",
+                ),
+            )
+            self.connection.execute(
+                "INSERT INTO batch_campaigns VALUES (?,?,?,?,?,?)",
+                (
+                    f"BATCH:{campaign_id}",
+                    "BATCH",
+                    campaign_id,
+                    f"membership-hash-{index}",
+                    "{}",
+                    "2026-10-13T01:30:00Z",
+                ),
+            )
+        self.connection.execute(
+            "INSERT INTO batch_campaigns VALUES (?,?,?,?,?,?)",
+            (
+                "BATCH:CAMPAIGN_1",
+                "BATCH",
+                "CAMPAIGN_1",
+                "membership-target",
+                "{}",
+                "2026-10-13T01:30:00Z",
+            ),
+        )
+        self.connection.commit()
+        with self.assertRaisesRegex(ValueError, "global governed"):
+            approve_campaign(
+                self.connection,
+                "CAMPAIGN_1",
+                expected_payload_hash=registered["campaign_payload_hash"],
+                approved_by="CAMERON",
+                reason="Exact specification reviewed",
+                approved_at_utc="2026-10-13T02:00:00Z",
+            )
+
     def test_readiness_reports_missing_classes_and_approval(self):
         with tempfile.TemporaryDirectory() as directory:
             register_campaign(self.connection, self._path(Path(directory)))

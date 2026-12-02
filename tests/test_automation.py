@@ -138,6 +138,18 @@ class AutomationPolicyTests(unittest.TestCase):
                 reason="Reviewed",
                 approved_at_utc="2026-10-13T01:00:00Z",
             )
+            connection.execute(
+                "INSERT INTO batch_campaigns VALUES (?,?,?,?,?,?)",
+                (
+                    "BATCH_TEST:CAMPAIGN_BLOCKED",
+                    "BATCH_TEST",
+                    "CAMPAIGN_BLOCKED",
+                    "membership-hash",
+                    "{}",
+                    "2026-10-13T02:00:00Z",
+                ),
+            )
+            connection.commit()
             result = refresh_approved_campaigns(
                 connection,
                 root / "evidence",
@@ -148,6 +160,43 @@ class AutomationPolicyTests(unittest.TestCase):
         self.assertEqual(result["campaigns"][0]["review_status"], "BLOCKED_DATA_READINESS")
         self.assertEqual(result["campaigns"][0]["skip_reason"], "CAMPAIGN_DATA_NOT_READY")
         self.assertFalse(result["campaigns"][0]["evaluation_refreshed"])
+        connection.close()
+
+    def test_refresh_ignores_approved_campaign_without_governed_slot(self):
+        connection = sqlite3.connect(":memory:")
+        connection.row_factory = sqlite3.Row
+        initialize(connection)
+        connection.execute(
+            "INSERT INTO research_campaigns VALUES (?,?,?,?)",
+            ("CAMPAIGN_UNBATCHED", "hash", "{}", "2026-10-13T00:00:00Z"),
+        )
+        connection.execute(
+            "INSERT INTO campaign_events VALUES (?,?,?,?,?,?,?,?)",
+            (
+                "CAMPAIGN_UNBATCHED:APPROVED",
+                "CAMPAIGN_UNBATCHED",
+                "APPROVED",
+                "2026-10-13T01:00:00Z",
+                "CAMERON",
+                "reviewed",
+                "event-hash",
+                "{}",
+            ),
+        )
+        connection.commit()
+        with tempfile.TemporaryDirectory() as directory:
+            policy_path = Path(directory) / "policy.json"
+            policy_path.write_text(json.dumps(self._policy()), encoding="utf-8")
+            register_policy(connection, policy_path)
+            result = refresh_approved_campaigns(
+                connection,
+                Path(directory) / "evidence",
+                market_inbox=Path(directory) / "market",
+                trigger="MANUAL",
+                observed_at_utc="2026-10-14T00:00:00Z",
+            )
+        self.assertEqual(result["approved_campaign_count"], 0)
+        self.assertEqual(result["campaigns"], [])
         connection.close()
 
     def test_progress_snapshot_identity_is_idempotent_and_content_addressed(self):

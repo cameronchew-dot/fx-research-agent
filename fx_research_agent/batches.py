@@ -49,6 +49,15 @@ def register_batch(connection, path: Path) -> dict[str, Any]:
             "SELECT 1 FROM research_campaigns WHERE campaign_id=?", (campaign_id,)
         ).fetchone() is None:
             raise ValueError(f"research batch references unknown campaign: {campaign_id}")
+    existing_active_ids = set(active_campaign_ids(connection))
+    newly_active_ids = {
+        str(campaign_id)
+        for campaign_id in payload["campaign_ids"]
+        if campaign_state(connection, str(campaign_id)) == "APPROVED"
+        and str(campaign_id) not in existing_active_ids
+    }
+    if len(existing_active_ids | newly_active_ids) > governed_campaign_slot_limit(connection):
+        raise ValueError("global governed campaign slot limit would be exceeded")
     inserted = insert_immutable(
         connection,
         "research_batches",
@@ -157,6 +166,12 @@ def add_campaign_to_batch(
     maximum = int(batch["maximum_active_campaigns"])
     if len(existing_ids) >= maximum:
         raise ValueError("research batch has no available confirmatory slot")
+    globally_active_ids = set(active_campaign_ids(connection))
+    if (
+        campaign_id not in globally_active_ids
+        and len(globally_active_ids) >= governed_campaign_slot_limit(connection)
+    ):
+        raise ValueError("global governed campaign slot limit has been reached")
     occurred_at = added_at_utc or utc_now()
     membership = {
         "schema": "FX_RESEARCH_BATCH_MEMBERSHIP_V1",
@@ -190,11 +205,30 @@ def add_campaign_to_batch(
     }
 
 
-def active_slot_count(connection) -> int:
-    rows = connection.execute(
-        "SELECT DISTINCT campaign_id FROM batch_campaigns"
-    ).fetchall()
-    return sum(
-        campaign_state(connection, str(row["campaign_id"])) == "APPROVED"
-        for row in rows
+def governed_campaign_slot_limit(connection) -> int:
+    row = connection.execute(
+        "SELECT payload_json FROM autonomy_policies "
+        "ORDER BY registered_at_utc DESC, policy_id DESC LIMIT 1"
+    ).fetchone()
+    if row is None:
+        return MAXIMUM_GOVERNED_BATCH_SLOTS
+    payload = json.loads(row["payload_json"])
+    return min(
+        MAXIMUM_GOVERNED_BATCH_SLOTS,
+        int(payload.get("campaign_slot_limit", MAXIMUM_GOVERNED_BATCH_SLOTS)),
     )
+
+
+def active_campaign_ids(connection) -> list[str]:
+    rows = connection.execute(
+        "SELECT DISTINCT campaign_id FROM batch_campaigns ORDER BY campaign_id"
+    ).fetchall()
+    return [
+        str(row["campaign_id"])
+        for row in rows
+        if campaign_state(connection, str(row["campaign_id"])) == "APPROVED"
+    ]
+
+
+def active_slot_count(connection) -> int:
+    return len(active_campaign_ids(connection))

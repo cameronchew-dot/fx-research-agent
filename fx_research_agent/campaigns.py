@@ -155,6 +155,29 @@ def approve_campaign(
     current = campaign_state(connection, campaign_id)
     if current != "DRAFT":
         raise ValueError(f"campaign approval requires DRAFT state, found {current}")
+    if connection.execute(
+        "SELECT 1 FROM batch_campaigns WHERE campaign_id=? LIMIT 1", (campaign_id,)
+    ).fetchone() is not None:
+        active_rows = connection.execute(
+            "SELECT DISTINCT campaign_id FROM batch_campaigns WHERE campaign_id<>?",
+            (campaign_id,),
+        ).fetchall()
+        occupied = sum(
+            campaign_state(connection, str(active_row["campaign_id"])) == "APPROVED"
+            for active_row in active_rows
+        )
+        policy_row = connection.execute(
+            "SELECT payload_json FROM autonomy_policies "
+            "ORDER BY registered_at_utc DESC, policy_id DESC LIMIT 1"
+        ).fetchone()
+        slot_limit = 10
+        if policy_row is not None:
+            slot_limit = min(
+                slot_limit,
+                int(json.loads(policy_row["payload_json"]).get("campaign_slot_limit", slot_limit)),
+            )
+        if occupied >= slot_limit:
+            raise ValueError("global governed campaign slot limit has been reached")
 
     campaign = json.loads(row["payload_json"])
     occurred_at = approved_at_utc or utc_now()

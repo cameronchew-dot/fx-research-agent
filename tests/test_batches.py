@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from fx_research_agent.batches import (
+    active_campaign_ids,
     active_slot_count,
     add_campaign_to_batch,
     load_batch,
@@ -140,6 +141,53 @@ class BatchTests(unittest.TestCase):
         )
         connection.commit()
         self.assertEqual(active_slot_count(connection), 0)
+        connection.close()
+
+    def test_global_slot_limit_applies_across_batches(self):
+        connection = sqlite3.connect(":memory:")
+        connection.row_factory = sqlite3.Row
+        initialize(connection)
+        for index in range(1, 12):
+            campaign_id = f"C{index}"
+            connection.execute(
+                "INSERT INTO research_campaigns VALUES (?,?,?,?)",
+                (campaign_id, f"hash-{index}", "{}", "2026-10-13T00:00:00Z"),
+            )
+            connection.execute(
+                "INSERT INTO campaign_events VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    f"{campaign_id}:APPROVED",
+                    campaign_id,
+                    "APPROVED",
+                    "2026-10-13T01:00:00Z",
+                    "CAMERON",
+                    "reviewed",
+                    f"event-hash-{index}",
+                    "{}",
+                ),
+            )
+            if index <= 10:
+                connection.execute(
+                    "INSERT INTO batch_campaigns VALUES (?,?,?,?,?,?)",
+                    (
+                        f"BATCH_EXISTING:{campaign_id}",
+                        "BATCH_EXISTING",
+                        campaign_id,
+                        f"membership-hash-{index}",
+                        "{}",
+                        "2026-10-13T02:00:00Z",
+                    ),
+                )
+        connection.commit()
+        self.assertEqual(len(active_campaign_ids(connection)), 10)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "batch.json"
+            payload = self._payload()
+            payload["batch_id"] = "BATCH_NEW"
+            payload["campaign_ids"] = ["C11"]
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "global governed"):
+                register_batch(connection, path)
         connection.close()
 
 

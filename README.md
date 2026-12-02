@@ -498,8 +498,13 @@ python3 ops/cftc_tff_positioning_research.py
 Each batch uses its own locked Holm-Bonferroni familywise-error budget. No
 campaign can promote itself or affect a downstream system.
 
-The tenth active campaign is
-`CAMPAIGN_EUR_PRIOR_WEEK_MONTH_FAILED_AUCTION_V1`. It counts only completed
+The governed active set contains ten unique, approved batch members. The final
+two slots are assigned to the compressed Asia-range London breakout
+continuation and the paired London ORB V3 confirmation. Approved campaigns
+outside a registered batch remain visible but inactive: they are excluded from
+scheduled evaluation until a human assigns a governed slot.
+
+`CAMPAIGN_EUR_PRIOR_WEEK_MONTH_FAILED_AUCTION_V1` counts only completed
 M15 events observed strictly after human approval, enters at the next M15 open
 with observed spread, uses a signal-extreme-plus-buffer stop, a `1.5R` target,
 and a 16-bar horizon. Prior-week and prior-month levels remain separately
@@ -522,10 +527,13 @@ replication workbook does not unlock the campaign by itself.
 ## Governed autonomy
 
 The automation policy permits at most ten distinct approved campaigns across
-all immutable batches. Parked campaigns and duplicate immutable memberships do
-not consume active capacity. Evidence
+all immutable batches. The cap is enforced globally when batches are registered
+or extended. Parked campaigns, approved campaigns without batch membership,
+and duplicate immutable memberships do not consume active capacity. Scheduled
+evaluation uses the same approved batch-member set as slot accounting, so an
+unbatched approval cannot bypass the cap. Evidence
 ingestion checks whether a predeclared sample gate has just been crossed, and a
-daily local job refreshes all approved evaluations at 17:00. Repeated ingests
+daily local job refreshes all active governed evaluations at 17:00. Repeated ingests
 with no new immutable evidence manifest skip evaluation work. Approved campaigns
 whose data is incomplete are explicitly skipped as `BLOCKED_DATA_READINESS`, so
 one unavailable literature dataset cannot disrupt the existing forward campaigns.

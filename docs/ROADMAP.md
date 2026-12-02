@@ -73,8 +73,9 @@
   audit failed its predeclared +60-trading-day control and minimum dated-control
   sample gate. It is closed without a proxy campaign; see
   `CAMPAIGN_10_RESULT.md`.
-- Evaluate approved campaigns only on post-approval evidence, deduplicated by
-  independent episode and separated by outcome source.
+- Evaluate only approved campaigns with governed batch membership, using
+  post-approval evidence deduplicated by independent episode and separated by
+  outcome source. Approved unbatched campaigns remain inactive and visible.
 - Persist immutable run and finding records; sample completion permits human
   review, never automatic promotion or downstream activation.
 
