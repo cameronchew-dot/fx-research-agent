@@ -1,0 +1,31 @@
+{
+  "schema": "FX_RESEARCH_BATCH_V1",
+  "batch_id": "BATCH_EUR_HTF_PULLBACK_SESSION_CONTEXT_V1",
+  "created_at_utc": "2026-12-03T04:15:00Z",
+  "title": "EUR/USD final diversification confirmation batch",
+  "instrument": "EUR_USD",
+  "maximum_active_campaigns": 2,
+  "campaign_ids": [
+    "CAMPAIGN_EUR_ASIA_ORB_REVERSAL_CONFIRMATION_V1",
+    "CAMPAIGN_EUR_HTF_TREND_PULLBACK_SESSION_CONTEXT_V1"
+  ],
+  "selection_rationale": {
+    "asia_orb": "Adds a distinct Tokyo-session failed-breakout mechanism.",
+    "htf_pullback": "Adds trend-continuation context outside the existing London ORB concentration.",
+    "queued_not_selected": "CAMPAIGN_EUR_LONDON_ORB_HMM_DIRECTION_SELECTOR_V1",
+    "queued_reason": "Overlaps the already-active London ORB mechanism and remains eligible for a future released slot."
+  },
+  "multiplicity_policy": {
+    "method": "HOLM_BONFERRONI",
+    "familywise_alpha": 0.05,
+    "hypothesis_budget": 2,
+    "post_hoc_campaign_substitution_allowed": false,
+    "descriptive_results_do_not_consume_confirmation_alpha": true
+  },
+  "authority": {
+    "automatic_campaign_addition": false,
+    "automatic_approval": false,
+    "automatic_promotion": false,
+    "downstream_authority": false
+  }
+}

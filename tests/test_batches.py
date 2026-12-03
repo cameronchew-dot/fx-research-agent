@@ -15,6 +15,24 @@ from fx_research_agent.storage import initialize
 
 
 class BatchTests(unittest.TestCase):
+    def test_final_diversification_batch_locks_two_distinct_campaigns(self):
+        payload = load_batch(
+            Path(__file__).resolve().parents[1]
+            / "config"
+            / "batches"
+            / "eur_final_diversification_confirmation_v1.json"
+        )
+
+        self.assertEqual(payload["maximum_active_campaigns"], 2)
+        self.assertEqual(
+            payload["campaign_ids"],
+            [
+                "CAMPAIGN_EUR_ASIA_ORB_REVERSAL_CONFIRMATION_V1",
+                "CAMPAIGN_EUR_HTF_TREND_PULLBACK_SESSION_CONTEXT_V1",
+            ],
+        )
+        self.assertFalse(payload["authority"]["automatic_promotion"])
+
     def _payload(self):
         return {
             "schema": "FX_RESEARCH_BATCH_V1",
