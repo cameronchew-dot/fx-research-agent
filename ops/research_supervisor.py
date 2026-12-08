@@ -92,6 +92,7 @@ from fx_research_agent.exit_management_research import (  # noqa: E402
     build_exit_management_report,
 )
 from fx_research_agent.strategy_coverage import build_strategy_coverage  # noqa: E402
+from fx_research_agent.family_meta_label import run_study as run_family_meta_label_study  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -155,6 +156,11 @@ DEFAULT_PORTFOLIO_STATUS = ROOT / "data" / "portfolio_opportunity_report.json"
 DEFAULT_CME_CONTEXT_CONTRACT = ROOT / "config" / "cme_fx_context_contract.json"
 DEFAULT_STRATEGY_COVERAGE_CONTRACT = ROOT / "config" / "strategy_coverage_contract.json"
 DEFAULT_STRATEGY_COVERAGE = ROOT / "data" / "strategy_coverage.json"
+DEFAULT_FAMILY_META_LABEL_CONTRACT = ROOT / "config" / "universal_family_meta_label_v1.json"
+DEFAULT_FAMILY_META_LABEL_MANIFEST = (
+    EUR_BOT_ROOT / "exports" / "fx_research" / "eur_family_meta_label_v1" / "manifest.json"
+)
+DEFAULT_FAMILY_META_LABEL_REPORT = ROOT / "data" / "universal_family_meta_label_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -346,6 +352,11 @@ def main() -> int:
     )
     signal_forensics.add_argument("--instrument", default="EUR_USD")
     signal_forensics.add_argument("--minimum-slice-count", type=int, default=5)
+    family_meta = commands.add_parser("family-meta-label-study")
+    family_meta.add_argument("--manifest", type=Path, default=DEFAULT_FAMILY_META_LABEL_MANIFEST)
+    family_meta.add_argument("--contract", type=Path, default=DEFAULT_FAMILY_META_LABEL_CONTRACT)
+    family_meta.add_argument("--output", type=Path, default=DEFAULT_FAMILY_META_LABEL_REPORT)
+    family_meta.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -696,6 +707,11 @@ def main() -> int:
                 regime_enrichment=enrichment,
             )
             write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "family-meta-label-study":
+            report = run_family_meta_label_study(args.manifest, args.contract)
+            if not args.no_write:
+                write_json_atomic(args.output, report)
             print_json(report)
         elif args.command == "signal-regime-enrichment":
             enrichment = build_regime_enrichment(

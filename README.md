@@ -580,6 +580,14 @@ python3 ops/research_supervisor.py research-result-status
 Imported results are historical research evidence only. They cannot approve a
 campaign, activate a downstream profile, or grant order authority.
 
+## Universal family meta-label study
+
+`python3 ops/research_supervisor.py family-meta-label-study` validates the
+immutable EUR bot family-outcome export and tests whether shared point-in-time
+context adds discrimination beyond family/setup identity. It uses corrected
+non-overlapping events, per-family chronological splits, and a sealed final
+slice. The command is research-only and cannot alter lifecycle or execution.
+
 ## Campaign review and strategy coverage
 
 Campaigns that reach their locked development gate still require an immutable

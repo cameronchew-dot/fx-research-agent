@@ -1,0 +1,47 @@
+{
+  "schema": "UNIVERSAL_FAMILY_META_LABEL_CONTRACT_V1",
+  "study_id": "UNIVERSAL_FAMILY_META_LABEL_V1",
+  "instrument": "EUR_USD",
+  "frozen_before_development_run": true,
+  "objective": "Test whether shared point-in-time context adds out-of-family discrimination beyond family/setup identity across the corrected EUR/USD candidate universe.",
+  "population": {
+    "include_non_control_families_only": true,
+    "priced_outcomes_required": true,
+    "canonical_horizon_rule": "SHORTEST_AVAILABLE_HORIZON_PER_FAMILY_SETUP_EVENT",
+    "non_overlapping_holds_within_exact_setup_stream": true
+  },
+  "chronological_split": {
+    "method": "PER_FAMILY_TIMESTAMP_GROUPED_60_20_20",
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2,
+    "confirmation_fraction": 0.2,
+    "minimum_independent_rows_per_family": 30,
+    "confirmation_sealed_until_development_passes": true
+  },
+  "training": {
+    "model": "DETERMINISTIC_L2_LOGISTIC_SGD",
+    "epochs": 10,
+    "learning_rate": 0.01,
+    "l2": 0.0005,
+    "seed": 20261208
+  },
+  "development_gates": {
+    "minimum_validation_rows": 1000,
+    "minimum_auc_lift_vs_family": 0.02,
+    "minimum_brier_improvement_vs_family": 0.002,
+    "minimum_top_quintile_net_r_lift_vs_family": 0.03
+  },
+  "diagnostics": {
+    "minimum_context_count": 50,
+    "family_adjustment": "WITHIN_FAMILY_VALIDATION_CENTERING",
+    "multiple_testing_correction": "BENJAMINI_HOCHBERG",
+    "fdr_q": 0.05
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false,
+    "human_review_required_for_downstream_adoption": true
+  }
+}
