@@ -163,6 +163,13 @@ in all-month consistency; hard tail checks require at least three events and a
 separate rolling six-event loss-cluster test. Existing studies are not
 reclassified. See `docs/UNIVERSAL_TAIL_RISK_GATE_V2.md`.
 
+The first V2 test rejected the bond-spread catch-up mechanism in untouched
+2019–2022 validation. Across 225 events it averaged `-0.282782R`, had a
+`-1.067892R` median, and was positive only 32.44% of the time. The opposite
+direction averaged `+0.089457R`, so this was broad validation decay rather than
+an artifact of the old sparse-month gate. The 2023+ confirmation set remains
+sealed. See `docs/EUR_BOND_SPREAD_CATCHUP_V2_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
