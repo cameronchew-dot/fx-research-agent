@@ -65,17 +65,21 @@ def aggregate_window(frame: Any, start: Any, end: Any) -> dict[str, Any] | None:
     }
 
 
-def cme_context(frame: Any, when: Any, *, hours: int, baseline_windows: int) -> dict[str, Any] | None:
+def cme_context(frame: Any, when: Any, *, hours: int, baseline_windows: int, maximum_lookback_windows: int) -> dict[str, Any] | None:
     duration = timedelta(hours=hours)
-    windows = []
-    for offset in range(baseline_windows, -1, -1):
+    current = aggregate_window(frame, when - duration, when)
+    if current is None:
+        return None
+    history = []
+    for offset in range(1, maximum_lookback_windows + 1):
         end = when - duration * offset
         row = aggregate_window(frame, end - duration, end)
-        if row is None:
-            return None
-        windows.append(row)
-    current = windows[-1]
-    history = windows[:-1]
+        if row is not None:
+            history.append(row)
+        if len(history) >= baseline_windows:
+            break
+    if len(history) < baseline_windows:
+        return None
     ranges = [(row["high"] - row["low"]) / 0.0001 for row in history]
     volumes = [row["volume"] for row in history]
     current_range = (current["high"] - current["low"]) / 0.0001
@@ -84,7 +88,8 @@ def cme_context(frame: Any, when: Any, *, hours: int, baseline_windows: int) -> 
     direction_pips = (current["close"] - current["open"]) / 0.0001
     direction_threshold = max(0.8, range_baseline * 0.18)
     direction = "UP" if direction_pips >= direction_threshold else "DOWN" if direction_pips <= -direction_threshold else "FLAT"
-    trend_pips = (current["close"] - windows[-4]["close"]) / 0.0001
+    trend_reference = history[min(2, len(history) - 1)]
+    trend_pips = (current["close"] - trend_reference["close"]) / 0.0001
     trend = "UP" if trend_pips >= max(2.0, range_baseline * 0.3) else "DOWN" if trend_pips <= -max(2.0, range_baseline * 0.3) else "FLAT"
     spread = current["high"] - current["low"]
     close_location = (current["close"] - current["low"]) / spread if spread > 0 else None
@@ -93,7 +98,7 @@ def cme_context(frame: Any, when: Any, *, hours: int, baseline_windows: int) -> 
         "range_ratio": bucket(current_range / range_baseline if range_baseline else None, (0.65, 1.5, float("inf")), ("COMPRESSED", "NORMAL", "EXPANDING")),
         "volume_ratio": bucket(current["volume"] / volume_baseline if volume_baseline else None, (0.55, 1.8, float("inf")), ("THIN", "NORMAL", "HIGH")),
         "close_location": bucket(close_location, (0.33, 0.67, float("inf")), ("LOWER", "MIDDLE", "UPPER")),
-        "trend_3bar": trend, "roll_session": any(row["roll_session"] for row in windows[-4:]),
+        "trend_3bar": trend, "roll_session": current["roll_session"] or any(row["roll_session"] for row in history[:3]),
     }
 
 
@@ -117,7 +122,7 @@ def context_tokens(row: dict[str, Any]) -> list[str]:
 
 def run_study(evidence_manifest: Path, context_manifest: Path, cme_manifest: Path, contract_path: Path) -> dict[str, Any]:
     contract = read_json(contract_path)
-    if contract.get("schema") != "UNIVERSAL_FAMILY_GARCH_CME_HTF_CONTRACT_V1":
+    if contract.get("schema") not in {"UNIVERSAL_FAMILY_GARCH_CME_HTF_CONTRACT_V1", "UNIVERSAL_FAMILY_GARCH_CME_HTF_CONTRACT_V1_1"}:
         raise ValueError("unsupported HTF contract")
     evidence, raw = load_evidence(evidence_manifest)
     context_evidence, context_rows = load_context(context_manifest)
@@ -145,6 +150,7 @@ def run_study(evidence_manifest: Path, context_manifest: Path, cme_manifest: Pat
     joined, cache = [], {}
     hours = contract["features"]["trailing_window_hours"]
     baseline_windows = int(contract["features"]["baseline_windows"])
+    maximum_lookback_windows = int(contract["features"].get("maximum_lookback_windows", baseline_windows))
     for row in eligible:
         timeframe = str(row["base_tf"]).upper()
         when = _parse_time(row["decision_time_utc"])
@@ -152,7 +158,10 @@ def run_study(evidence_manifest: Path, context_manifest: Path, cme_manifest: Pat
         garch = latest_at_or_before(times, states, when)
         key = (timeframe, when)
         if key not in cache:
-            cache[key] = cme_context(frame, when, hours=int(hours[timeframe]), baseline_windows=baseline_windows)
+            cache[key] = cme_context(
+                frame, when, hours=int(hours[timeframe]), baseline_windows=baseline_windows,
+                maximum_lookback_windows=maximum_lookback_windows,
+            )
         if garch and cache[key]:
             joined.append({**row, "htf_garch": garch, "htf_cme": cache[key]})
     split = contract["chronological_split"]

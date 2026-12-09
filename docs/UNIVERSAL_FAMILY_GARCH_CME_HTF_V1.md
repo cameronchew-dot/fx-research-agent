@@ -26,3 +26,15 @@ remains sealed unless all four gates pass.
 
 The study is research-only and cannot alter strategy, lifecycle, risk, or
 execution state.
+
+## V1 implementation invalidation
+
+The first execution retained only 267 of 2,012 coverage-eligible events and one
+of eight families because empty closed-market weekend windows invalidated an
+otherwise complete baseline. That output is implementation-invalid and is not
+an accepted rejection or survivor result.
+
+V1.1 changes only this gap rule: closed-market windows are skipped, while each
+event must still have 20 prior active completed CME windows. Features, splits,
+thresholds, seed, and confirmation policy are unchanged. V1.1 was frozen before
+the corrected run.
