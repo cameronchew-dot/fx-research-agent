@@ -106,8 +106,13 @@ Brier score worsened `0.002982`, and top-quintile average net R worsened
 The separately frozen HTF cohort compares family identity against causal
 walk-forward GARCH state plus completed trailing-window 6E context for H4 and
 daily events. Its specification is
-`config/universal_family_garch_cme_htf_v1.json`. It is an independent
+`config/universal_family_garch_cme_htf_v1_1.json`. It is an independent
 development test and does not reopen the rejected M15 confirmation set.
+
+The corrected V1.1 HTF study also failed development: AUC fell `0.068578`,
+Brier score worsened `0.015822`, and top-quintile average net R fell
+`0.159026R`. Its 395-event confirmation set remains sealed. See
+`docs/UNIVERSAL_FAMILY_GARCH_CME_HTF_V1_RESULT.md`.
 
 The quote-pressure confirmation is a governed migration of the trading
 agent's predeclared November 5 experiment. Its evidence export contains only
