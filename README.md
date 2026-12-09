@@ -120,6 +120,12 @@ reversal. It combines a large pre-fix spot displacement, elevated agreeing 6E
 participation, and a completed post-fix reversal candle. The 2026 confirmation
 period remains sealed. See `docs/EUR_DAILY_LONDON_FIX_INVENTORY_REVERSAL_V1.md`.
 
+V1 was a meaningful but insufficient near-miss: `+0.085445R` average,
+`55.36%` positive trades, and strong separation from the opposite direction,
+but fewer than 60 development events, no edge over the delayed-entry control,
+and unacceptable worst-month behavior. Validation and confirmation remain
+sealed. See `docs/EUR_DAILY_LONDON_FIX_INVENTORY_REVERSAL_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
