@@ -204,6 +204,13 @@ other way. Release dates are extracted into a hashed immutable calendar;
 forecast-surprise values are not inferred. See
 `docs/EUR_POST_NEWS_RATES_FX_DISAGREEMENT_V1.md`.
 
+V1 was rejected in development. Only 7 events qualified; they averaged
+`-0.043586R`, had a `-1.090047R` median, and were positive 42.86% of the time.
+The rates-implied route strongly beat the opposite-direction control but did
+not beat waiting one hour. The 16 validation candidates were not scored and 4
+confirmation candidates remain sealed. See
+`docs/EUR_POST_NEWS_RATES_FX_DISAGREEMENT_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.

@@ -8,8 +8,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
 ## Priority queue
 
 1. **Daily London-fix inventory reversal** — now implemented as the first study.
-2. **Post-news rates/FX disagreement** — now implemented as frozen V1; rates
-   and FX initially imply opposite interpretations of the same scheduled event.
+2. **Post-news rates/FX disagreement** — V1 rejected as sparse, slightly
+   negative, and unable to beat its one-hour delayed-entry control.
 3. **Rates-first EUR/USD catch-up** — matched two-year version is data-blocked;
    ten-year Bund–Treasury catch-up failed untouched V2 validation decisively.
 4. **6E absorption at objective levels** — V1 rejected as too sparse and unable
@@ -19,6 +19,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
    than waiting one additional M15 bar.
 6. **ECB-fix inventory reversal** — V1 rejected as negative and inferior to
    both paired controls.
+7. **Next untouched priority: Tokyo-fix USD/JPY reversal** — distinct
+   instrument, fix, session, and flow mechanism; requires its own frozen study.
 
 ## Intraday institutional-flow ideas
 
@@ -57,7 +59,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | ID | Hypothesis | Data | Expected cadence |
 | --- | --- | --- | --- |
 | MAC-01 | US–German two-year differential shock catch-up (blocked: no matched German 2Y intraday source) | Intraday rates + FX | 1–3/week |
-| MAC-02 | Rates/FX disagreement after scheduled data | Rates + calendar + FX | 1–3/week |
+| MAC-02 | Rates/FX disagreement after scheduled data (V1 rejected) | Rates + calendar + FX | 1–3/week |
 | MAC-03 | FOMC target-versus-path shock decomposition | Rate futures + FX | 8/year |
 | MAC-04 | ECB decision-versus-press-conference reversal | Rates + FX | 8/year |
 | MAC-05 | NFP first-jump acceptance after liquidity returns | M1/M5 + calendar | Monthly |
