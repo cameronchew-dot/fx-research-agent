@@ -1,0 +1,61 @@
+{
+  "schema": "EUR_6E_ABSORPTION_PRIOR_DAY_REVERSAL_CONTRACT_V1",
+  "study_id": "EUR_6E_ABSORPTION_PRIOR_DAY_REVERSAL_V1",
+  "frozen_before_outcome_run": true,
+  "instrument": "EUR_USD",
+  "mechanism": "CENTRALIZED_FUTURES_HIGH_PARTICIPATION_LOW_PRICE_PROGRESS_ABSORPTION",
+  "population": {
+    "decision_timeframe": "M15",
+    "fx_trading_day_boundary": "17:00_AMERICA_NEW_YORK",
+    "minimum_complete_prior_day_m15_bars": 80,
+    "development": ["2022-02-02T00:00:00Z", "2024-01-01T00:00:00Z"],
+    "validation": ["2024-01-01T00:00:00Z", "2026-01-01T00:00:00Z"],
+    "sealed_confirmation_start": "2026-01-01T00:00:00Z",
+    "independence": "FIRST_EVENT_PER_TRADING_DAY_LEVEL_SIDE_WITH_NON_OVERLAPPING_PRIMARY_HORIZON"
+  },
+  "signal": {
+    "level_set": ["PRIOR_TRADING_DAY_HIGH", "PRIOR_TRADING_DAY_LOW"],
+    "spot_requires_extreme_test_and_close_back_inside": true,
+    "cme_volume_ratio_minimum": 1.75,
+    "cme_true_range_ratio_maximum": 0.85,
+    "cme_baseline": "PRIOR_20_ACTIVE_BARS_SAME_NEW_YORK_LOCAL_QUARTER_HOUR",
+    "minimum_prior_slot_observations": 20,
+    "high_test_requires_attempted_up_and_close_location_maximum": 0.50,
+    "low_test_requires_attempted_down_and_close_location_minimum": 0.50
+  },
+  "execution_geometry": {
+    "entry": "NEXT_SPOT_M15_OPEN",
+    "direction": "OPPOSITE_FAILED_LEVEL_TEST",
+    "stop": "SIGNAL_EXTREME_PLUS_ONE_PIP_OR_MINIMUM_FIVE_PIPS",
+    "extreme_buffer_pips": 1.0,
+    "minimum_stop_pips": 5.0,
+    "target_r": 1.5,
+    "maximum_horizon_m15_bars": 16,
+    "fixed_round_trip_cost_pips": 1.5,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "horizon_exit": "FINAL_M15_CLOSE"
+  },
+  "controls": [
+    "OPPOSITE_DIRECTION_SAME_ENTRY_AND_RISK",
+    "ONE_M15_BAR_DELAY_SAME_DIRECTION_AND_RISK"
+  ],
+  "review_gates": {
+    "minimum_development_events": 60,
+    "minimum_validation_events": 60,
+    "minimum_average_net_r": 0.10,
+    "minimum_median_net_r_exclusive": 0.0,
+    "minimum_positive_net_r_rate": 0.45,
+    "minimum_positive_month_rate": 0.55,
+    "minimum_worst_month_average_net_r": -0.35,
+    "maximum_top_five_percent_positive_r_contribution_fraction": 0.50,
+    "minimum_average_net_r_lift_over_each_control": 0.10,
+    "validation_opened_only_after_all_development_gates_pass": true,
+    "confirmation_opened_only_after_all_validation_gates_pass": true
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}

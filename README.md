@@ -85,6 +85,7 @@ python3 ops/research_supervisor.py family-context-v2-coverage
 python3 ops/research_supervisor.py family-markov-cme-v2
 python3 ops/research_supervisor.py family-garch-cme-htf
 python3 ops/research_supervisor.py london-fix-inventory-reversal
+python3 ops/research_supervisor.py cme-absorption-reversal
 ```
 
 ## Universal family context V2
@@ -125,6 +126,13 @@ V1 was a meaningful but insufficient near-miss: `+0.085445R` average,
 but fewer than 60 development events, no edge over the delayed-entry control,
 and unacceptable worst-month behavior. Validation and confirmation remain
 sealed. See `docs/EUR_DAILY_LONDON_FIX_INVENTORY_REVERSAL_V1_RESULT.md`.
+
+The next frozen mechanism study asks whether centralized 6E participation can
+identify absorption at EUR/USD prior-day extremes. It requires elevated
+same-slot futures volume, unusually low futures true range, and a completed
+failed spot level test. Development, validation, and sealed confirmation are
+chronologically separated. See
+`docs/EUR_6E_ABSORPTION_PRIOR_DAY_REVERSAL_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
