@@ -8,9 +8,10 @@ review. Similar variants must be grouped into one multiple-comparison family.
 ## Priority queue
 
 1. **Daily London-fix inventory reversal** — now implemented as the first study.
-2. **6E absorption at objective levels** — frozen V1 study now evaluates high
-   participation with low price progress at prior-day extremes.
-3. **Rates-first EUR/USD catch-up** — short-rate differential shock precedes FX.
+2. **Rates-first EUR/USD catch-up** — short-rate differential shock precedes FX.
+3. **6E absorption at objective levels** — V1 rejected as too sparse and unable
+   to beat its delayed-entry control; materially different definitions remain
+   catalog ideas, not permission for an informal threshold sweep.
 4. **Spot–6E dislocation repair** — temporary normalized basis divergence.
 5. **ECB-fix inventory reversal** — distinct European institutional fixing.
 6. **Post-news rates/FX disagreement** — rates and FX initially imply opposite
@@ -35,7 +36,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 
 | ID | Hypothesis | Data | Expected cadence |
 | --- | --- | --- | --- |
-| MIC-01 | 6E high-volume/low-range absorption reversal (V1 under evaluation) | 6E + spot levels | 2–5/week |
+| MIC-01 | 6E high-volume/low-range absorption reversal (V1 rejected) | 6E + spot levels | 2–5/week |
 | MIC-02 | Falling price impact after repeated directional volume | 6E | 1–3/week |
 | MIC-03 | Rising price impact with thin volume continuation | 6E | 1–3/week |
 | MIC-04 | Spot leads futures, then futures catches up | Synchronized spot/6E | 2–5/week |

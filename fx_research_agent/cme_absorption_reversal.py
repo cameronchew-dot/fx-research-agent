@@ -105,7 +105,11 @@ def build_cme_features(cme: Any, zone: ZoneInfo, minimum_history: int):
     return rows
 
 
-def build_events(spot: Any, cme: Any, contract: dict[str, Any]) -> list[dict[str, Any]]:
+def build_candidates(
+    spot: Any,
+    cme: Any,
+    contract: dict[str, Any],
+) -> tuple[list[dict[str, Any]], Any]:
     zone = ZoneInfo("America/New_York")
     signal = contract["signal"]
     geometry = contract["execution_geometry"]
@@ -143,24 +147,65 @@ def build_events(spot: Any, cme: Any, contract: dict[str, Any]) -> list[dict[str
         extreme = float(bar["high"]) if direction < 0 else float(bar["low"])
         structural = abs(entry - (extreme - direction * float(geometry["extreme_buffer_pips"]) * PIP)) / PIP
         stop_pips = max(float(geometry["minimum_stop_pips"]), structural)
-        horizon_count = int(geometry["maximum_horizon_m15_bars"])
-        horizon = spot.iloc[entry_position:entry_position + horizon_count]
-        treatment = gross_outcome(horizon, entry=entry, direction=direction, stop_pips=stop_pips, target_r=float(geometry["target_r"]), cost_pips=float(geometry["fixed_round_trip_cost_pips"]))
-        opposite = gross_outcome(horizon, entry=entry, direction=-direction, stop_pips=stop_pips, target_r=float(geometry["target_r"]), cost_pips=float(geometry["fixed_round_trip_cost_pips"]))
-        delay_position = entry_position + 1
-        delay_entry = float(spot.iloc[delay_position]["open"]) if delay_position < len(spot) else entry
-        delay_horizon = spot.iloc[delay_position:delay_position + horizon_count]
-        delayed = gross_outcome(delay_horizon, entry=delay_entry, direction=direction, stop_pips=stop_pips, target_r=float(geometry["target_r"]), cost_pips=float(geometry["fixed_round_trip_cost_pips"]))
         events.append({
             "event_id": f"6E_ABSORPTION_{timestamp.isoformat()}_{setup[0]}",
             "decision_time_utc": timestamp.isoformat().replace("+00:00", "Z"),
             "trading_date": str(date), "level": setup[0], "direction": "LONG" if direction > 0 else "SHORT",
             "volume_ratio": round(float(context["volume_ratio"]), 6), "range_ratio": round(float(context["range_ratio"]), 6),
-            "stop_pips": round(stop_pips, 4), "treatment": treatment,
-            "opposite_control": opposite, "delay_control": delayed,
+            "stop_pips": round(stop_pips, 4),
+            "_entry_position": entry_position,
+            "_direction": direction,
         })
-        used.add((date, setup[0])); blocked_until = timestamp + timedelta(minutes=15 * horizon_count)
-    return events
+        used.add((date, setup[0]))
+        blocked_until = timestamp + timedelta(
+            minutes=15 * int(geometry["maximum_horizon_m15_bars"])
+        )
+    return events, spot
+
+
+def score_candidates(
+    candidates: list[dict[str, Any]],
+    spot: Any,
+    geometry: dict[str, Any],
+) -> list[dict[str, Any]]:
+    scored = []
+    horizon_count = int(geometry["maximum_horizon_m15_bars"])
+    target_r = float(geometry["target_r"])
+    cost_pips = float(geometry["fixed_round_trip_cost_pips"])
+    for candidate in candidates:
+        entry_position = int(candidate["_entry_position"])
+        direction = int(candidate["_direction"])
+        entry = float(spot.iloc[entry_position]["open"])
+        stop_pips = float(candidate["stop_pips"])
+        horizon = spot.iloc[entry_position:entry_position + horizon_count]
+        delay_position = entry_position + 1
+        delay_entry = (
+            float(spot.iloc[delay_position]["open"])
+            if delay_position < len(spot)
+            else entry
+        )
+        delay_horizon = spot.iloc[
+            delay_position:delay_position + horizon_count
+        ]
+        event = {
+            key: value
+            for key, value in candidate.items()
+            if not key.startswith("_")
+        }
+        event["treatment"] = gross_outcome(
+            horizon, entry=entry, direction=direction,
+            stop_pips=stop_pips, target_r=target_r, cost_pips=cost_pips,
+        )
+        event["opposite_control"] = gross_outcome(
+            horizon, entry=entry, direction=-direction,
+            stop_pips=stop_pips, target_r=target_r, cost_pips=cost_pips,
+        )
+        event["delay_control"] = gross_outcome(
+            delay_horizon, entry=delay_entry, direction=direction,
+            stop_pips=stop_pips, target_r=target_r, cost_pips=cost_pips,
+        )
+        scored.append(event)
+    return scored
 
 
 def summarize(events: list[dict[str, Any]], key: str) -> dict[str, Any]:
@@ -205,25 +250,35 @@ def run_study(spot_manifest: Path, cme_manifest: Path, contract_path: Path) -> d
         raise ValueError("unsupported absorption contract")
     spot_evidence, spot_m5 = load_spot(spot_manifest)
     cme_evidence, cme_m15 = load_cme_m15(cme_manifest, spot_m5.index.min().to_pydatetime(), (spot_m5.index.max() + timedelta(days=1)).to_pydatetime())
-    events = build_events(spot_m5, cme_m15, contract)
+    candidates, aligned_spot = build_candidates(spot_m5, cme_m15, contract)
     dev_start, dev_end = [parse_time(value) for value in contract["population"]["development"]]
     val_start, val_end = [parse_time(value) for value in contract["population"]["validation"]]
     confirmation_start = parse_time(contract["population"]["sealed_confirmation_start"])
-    development = [event for event in events if dev_start <= parse_time(event["decision_time_utc"]) < dev_end]
-    validation = [event for event in events if val_start <= parse_time(event["decision_time_utc"]) < val_end]
-    confirmation_ids = sorted(event["event_id"] for event in events if parse_time(event["decision_time_utc"]) >= confirmation_start)
+    development_candidates = [event for event in candidates if dev_start <= parse_time(event["decision_time_utc"]) < dev_end]
+    validation_candidates = [event for event in candidates if val_start <= parse_time(event["decision_time_utc"]) < val_end]
+    confirmation_ids = sorted(event["event_id"] for event in candidates if parse_time(event["decision_time_utc"]) >= confirmation_start)
+    development = score_candidates(
+        development_candidates,
+        aligned_spot,
+        contract["execution_geometry"],
+    )
     dev = {key: summarize(development, key) for key in ("treatment", "opposite_control", "delay_control")}
     checks = gate(dev["treatment"], dev["opposite_control"], dev["delay_control"], contract["review_gates"], "minimum_development_events")
     dev_passed = all(checks.values())
     validation_metrics = None; validation_checks = None
     if dev_passed:
+        validation = score_candidates(
+            validation_candidates,
+            aligned_spot,
+            contract["execution_geometry"],
+        )
         validation_metrics = {key: summarize(validation, key) for key in ("treatment", "opposite_control", "delay_control")}
         validation_checks = gate(validation_metrics["treatment"], validation_metrics["opposite_control"], validation_metrics["delay_control"], contract["review_gates"], "minimum_validation_events")
     return {
         "schema": SCHEMA, "study_id": contract["study_id"],
         "status": "VALIDATION_SURVIVOR_AWAITING_CONFIRMATION" if validation_checks and all(validation_checks.values()) else "DEVELOPMENT_REJECTED" if not dev_passed else "VALIDATION_REJECTED",
         "sources": {"spot_manifest_id": spot_evidence["manifest_id"], "cme_manifest_id": cme_evidence["manifest_id"]},
-        "population": {"all_triggered_events": len(events), "development_events": len(development), "validation_events_available": len(validation), "sealed_confirmation_event_count": len(confirmation_ids)},
+        "population": {"all_triggered_events": len(candidates), "development_events": len(development_candidates), "validation_events_available": len(validation_candidates), "sealed_confirmation_event_count": len(confirmation_ids)},
         "development_metrics": dev, "development_gate_checks": checks,
         "validation_metrics": validation_metrics, "validation_gate_checks": validation_checks,
         "confirmation": {"evaluated": False, "event_id_sha256": hashlib.sha256("\n".join(confirmation_ids).encode()).hexdigest()},

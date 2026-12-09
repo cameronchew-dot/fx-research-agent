@@ -134,6 +134,12 @@ failed spot level test. Development, validation, and sealed confirmation are
 chronologically separated. See
 `docs/EUR_6E_ABSORPTION_PRIOR_DAY_REVERSAL_V1.md`.
 
+V1 was rejected in development. Only 2 development events met the exact
+definition; both earned `+1.2R` net, but the one-bar delayed control earned the
+same result. The 60-event minimum and delay-control edge gate therefore failed.
+Validation was not scored and confirmation remained sealed. See
+`docs/EUR_6E_ABSORPTION_PRIOR_DAY_REVERSAL_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
