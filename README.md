@@ -189,6 +189,12 @@ agreeing 6E participation, and a completed post-window reversal candle. The
 official determination window is distinct from the later publication time.
 See `docs/EUR_ECB_FIX_INVENTORY_REVERSAL_V1.md`.
 
+V1 was rejected in development. Its 33 events averaged `-0.286316R`, had a
+`-1.084821R` median, and were positive only 36.36% of the time. Both the
+opposite-direction and 30-minute-delay controls performed better. Validation
+and confirmation remain sealed. See
+`docs/EUR_ECB_FIX_INVENTORY_REVERSAL_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
