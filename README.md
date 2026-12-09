@@ -92,6 +92,8 @@ python3 ops/research_supervisor.py spot-6e-dislocation-repair
 python3 ops/research_supervisor.py ecb-fix-inventory-reversal
 python3 ops/fred_us_release_calendar_extract.py
 python3 ops/research_supervisor.py post-news-rates-fx-disagreement
+python3 ops/japan_bank_holiday_extract.py
+python3 ops/research_supervisor.py tokyo-fix-reversal
 ```
 
 ## Universal family context V2
@@ -210,6 +212,12 @@ The rates-implied route strongly beat the opposite-direction control but did
 not beat waiting one hour. The 16 validation candidates were not scored and 4
 confirmation candidates remain sealed. See
 `docs/EUR_POST_NEWS_RATES_FX_DISAGREEMENT_V1_RESULT.md`.
+
+The next frozen cross-pair study tests USD/JPY reversal after the Japanese bank
+TTM window around 09:55 JST. It uses an immutable Cabinet Office holiday
+calendar, completed M15 USD/JPY bars, normalized causal 6J participation, and
+paired opposite-direction and delayed-entry controls. See
+`docs/USDJPY_TOKYO_FIX_REVERSAL_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

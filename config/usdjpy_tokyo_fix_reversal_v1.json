@@ -1,0 +1,68 @@
+{
+  "schema": "USDJPY_TOKYO_FIX_REVERSAL_CONTRACT_V1",
+  "study_id": "USDJPY_TOKYO_FIX_REVERSAL_V1",
+  "frozen_before_outcome_run": true,
+  "tail_policy_id": "UNIVERSAL_TAIL_RISK_GATE_V2",
+  "instrument": "USD_JPY",
+  "mechanism": "JAPANESE_BANK_TTM_WINDOW_INVENTORY_MOVE_REVERSES_AFTER_THE_FIRST_POST_FIX_M15_BOUNDARY",
+  "population": {
+    "timezone": "Asia/Tokyo",
+    "decision_timeframe": "M15",
+    "development": ["2014-01-01T00:00:00Z", "2019-01-01T00:00:00Z"],
+    "validation": ["2019-01-01T00:00:00Z", "2023-01-01T00:00:00Z"],
+    "sealed_confirmation_start": "2023-01-01T00:00:00Z",
+    "independence": "MAXIMUM_ONE_EVENT_PER_JAPANESE_BANK_BUSINESS_DAY",
+    "holiday_source": "JAPAN_CABINET_OFFICE_NATIONAL_HOLIDAY_CSV_PLUS_DEC31_JAN2_JAN3_BANK_CLOSURES"
+  },
+  "signal": {
+    "inventory_measurement_window_local": ["08:30", "10:00"],
+    "ttm_determination_time_local": "09:55",
+    "first_post_fix_boundary_local": "10:00",
+    "confirmation_window_local": ["10:00", "10:45"],
+    "minimum_complete_inventory_m15_bars": 6,
+    "minimum_prior_bank_days": 20,
+    "spot_displacement_minimum_pips": 8.0,
+    "spot_displacement_minimum_prior_20_median_multiple": 1.5,
+    "cme_6j_volume_ratio_minimum": 1.25,
+    "cme_spot_direction_agreement_required": true,
+    "cme_roll_session_excluded": true,
+    "confirmation_opposing_body_minimum_pips": 2.0,
+    "confirmation_minimum_retracement_fraction": 0.20
+  },
+  "execution_geometry": {
+    "entry": "NEXT_SPOT_M15_OPEN_AFTER_CONFIRMATION",
+    "direction": "OPPOSITE_INVENTORY_WINDOW_DISPLACEMENT",
+    "stop": "INVENTORY_WINDOW_EXTREME_PLUS_TWO_PIPS_OR_MINIMUM_EIGHT_PIPS",
+    "extreme_buffer_pips": 2.0,
+    "minimum_stop_pips": 8.0,
+    "target_r": 1.5,
+    "maximum_horizon_m15_bars": 16,
+    "delay_control_bars": 4,
+    "fixed_round_trip_cost_pips": 1.8,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "horizon_exit": "FINAL_M15_CLOSE"
+  },
+  "controls": [
+    "OPPOSITE_DIRECTION_SAME_EVENT_ENTRY_AND_RISK",
+    "ONE_HOUR_DELAY_SAME_DIRECTION_AND_RISK"
+  ],
+  "review_gates": {
+    "minimum_development_events": 60,
+    "minimum_validation_events": 60,
+    "minimum_average_net_r": 0.10,
+    "minimum_median_net_r_exclusive": 0.0,
+    "minimum_positive_net_r_rate": 0.45,
+    "minimum_positive_month_rate": 0.55,
+    "minimum_calendar_months_with_events": 24,
+    "maximum_top_five_percent_positive_r_contribution_fraction": 0.50,
+    "minimum_average_net_r_lift_over_each_control": 0.10,
+    "validation_opened_only_after_all_development_gates_pass": true,
+    "confirmation_opened_only_after_all_validation_gates_pass": true
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}

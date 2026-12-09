@@ -19,8 +19,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
    than waiting one additional M15 bar.
 6. **ECB-fix inventory reversal** — V1 rejected as negative and inferior to
    both paired controls.
-7. **Next untouched priority: Tokyo-fix USD/JPY reversal** — distinct
-   instrument, fix, session, and flow mechanism; requires its own frozen study.
+7. **Tokyo-fix USD/JPY reversal** — now implemented as frozen V1 using Japanese
+   bank business days, the 09:55 JST TTM window, and normalized 6J context.
 
 ## Intraday institutional-flow ideas
 
