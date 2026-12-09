@@ -96,6 +96,7 @@ from fx_research_agent.family_meta_label import run_study as run_family_meta_lab
 from fx_research_agent.family_context_v2_coverage import build_coverage_report as build_family_context_v2_coverage  # noqa: E402
 from fx_research_agent.family_markov_cme_v2 import run_study as run_family_markov_cme_v2  # noqa: E402
 from fx_research_agent.family_garch_cme_htf_v1 import run_study as run_family_garch_cme_htf_v1  # noqa: E402
+from fx_research_agent.london_fix_inventory_reversal import run_study as run_london_fix_inventory_reversal  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -173,6 +174,9 @@ DEFAULT_FAMILY_MARKOV_CME_V2_CONTRACT = ROOT / "config" / "universal_family_mark
 DEFAULT_FAMILY_MARKOV_CME_V2_REPORT = ROOT / "data" / "universal_family_markov_cme_v2.json"
 DEFAULT_FAMILY_GARCH_CME_HTF_CONTRACT = ROOT / "config" / "universal_family_garch_cme_htf_v1_1.json"
 DEFAULT_FAMILY_GARCH_CME_HTF_REPORT = ROOT / "data" / "universal_family_garch_cme_htf_v1_1.json"
+DEFAULT_LONDON_FIX_SPOT_MANIFEST = EUR_BOT_ROOT / "exports" / "fx_research" / "eur_london_fix_m5" / "manifest.json"
+DEFAULT_LONDON_FIX_CONTRACT = ROOT / "config" / "eur_daily_london_fix_inventory_reversal_v1.json"
+DEFAULT_LONDON_FIX_REPORT = ROOT / "data" / "eur_daily_london_fix_inventory_reversal_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -390,6 +394,12 @@ def main() -> int:
     family_htf.add_argument("--contract", type=Path, default=DEFAULT_FAMILY_GARCH_CME_HTF_CONTRACT)
     family_htf.add_argument("--output", type=Path, default=DEFAULT_FAMILY_GARCH_CME_HTF_REPORT)
     family_htf.add_argument("--no-write", action="store_true")
+    london_fix = commands.add_parser("london-fix-inventory-reversal")
+    london_fix.add_argument("--spot-manifest", type=Path, default=DEFAULT_LONDON_FIX_SPOT_MANIFEST)
+    london_fix.add_argument("--cme-manifest", type=Path, default=DEFAULT_CME_6E_CONTINUOUS_MANIFEST)
+    london_fix.add_argument("--contract", type=Path, default=DEFAULT_LONDON_FIX_CONTRACT)
+    london_fix.add_argument("--output", type=Path, default=DEFAULT_LONDON_FIX_REPORT)
+    london_fix.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -766,6 +776,13 @@ def main() -> int:
             report = run_family_garch_cme_htf_v1(
                 args.evidence_manifest, args.context_manifest,
                 args.cme_manifest, args.contract,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "london-fix-inventory-reversal":
+            report = run_london_fix_inventory_reversal(
+                args.spot_manifest, args.cme_manifest, args.contract,
             )
             if not args.no_write:
                 write_json_atomic(args.output, report)

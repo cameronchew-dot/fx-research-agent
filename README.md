@@ -84,6 +84,7 @@ python3 ops/research_supervisor.py exit-management-research
 python3 ops/research_supervisor.py family-context-v2-coverage
 python3 ops/research_supervisor.py family-markov-cme-v2
 python3 ops/research_supervisor.py family-garch-cme-htf
+python3 ops/research_supervisor.py london-fix-inventory-reversal
 ```
 
 ## Universal family context V2
@@ -113,6 +114,15 @@ The corrected V1.1 HTF study also failed development: AUC fell `0.068578`,
 Brier score worsened `0.015822`, and top-quintile average net R fell
 `0.159026R`. Its 395-event confirmation set remains sealed. See
 `docs/UNIVERSAL_FAMILY_GARCH_CME_HTF_V1_RESULT.md`.
+
+The first post-universal mechanism study is the daily London-fix inventory
+reversal. It combines a large pre-fix spot displacement, elevated agreeing 6E
+participation, and a completed post-fix reversal candle. The 2026 confirmation
+period remains sealed. See `docs/EUR_DAILY_LONDON_FIX_INVENTORY_REVERSAL_V1.md`.
+
+New ideas are captured without consuming campaign slots in
+`docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
+experiments, or trading signals.
 
 The quote-pressure confirmation is a governed migration of the trading
 agent's predeclared November 5 experiment. Its evidence export contains only
