@@ -16,6 +16,7 @@ from fx_research_agent.london_fix_inventory_reversal import (
     parse_time,
     read_json,
 )
+from fx_research_agent.tail_risk import tail_risk_gate, tail_risk_metrics
 
 
 SCHEMA = "EUR_BOND_SPREAD_CATCHUP_REPORT_V1"
@@ -423,6 +424,139 @@ def run_study(
         "authority": {
             "research_only": True,
             "finding_activates_strategy": False,
+            "lifecycle_or_execution_changed": False,
+        },
+    }
+
+
+def validation_gate_v2(
+    metrics: dict[str, Any],
+    opposite: dict[str, Any],
+    delay: dict[str, Any],
+    gates: dict[str, Any],
+    tail_metrics: dict[str, Any],
+    tail_policy: dict[str, Any],
+) -> dict[str, bool]:
+    checks = {
+        "minimum_events": metrics["count"] >= int(gates["minimum_events"]),
+        "minimum_average_net_r": metrics["average_net_r"] is not None and metrics["average_net_r"] >= float(gates["minimum_average_net_r"]),
+        "positive_median": metrics["median_net_r"] is not None and metrics["median_net_r"] > float(gates["minimum_median_net_r_exclusive"]),
+        "minimum_positive_rate": metrics["positive_net_r_rate"] is not None and metrics["positive_net_r_rate"] >= float(gates["minimum_positive_net_r_rate"]),
+        "minimum_positive_month_rate": metrics["positive_month_rate"] is not None and metrics["positive_month_rate"] >= float(gates["minimum_positive_month_rate"]),
+        "minimum_calendar_months": metrics["calendar_month_count"] >= int(gates["minimum_calendar_months_with_events"]),
+        "tail_contribution": metrics["top_five_percent_positive_r_contribution_fraction"] is not None and metrics["top_five_percent_positive_r_contribution_fraction"] <= float(gates["maximum_top_five_percent_positive_r_contribution_fraction"]),
+        "edge_over_opposite": metrics["average_net_r"] is not None and opposite["average_net_r"] is not None and metrics["average_net_r"] - opposite["average_net_r"] >= float(gates["minimum_average_net_r_lift_over_each_control"]),
+        "edge_over_delay": metrics["average_net_r"] is not None and delay["average_net_r"] is not None and metrics["average_net_r"] - delay["average_net_r"] >= float(gates["minimum_average_net_r_lift_over_each_control"]),
+    }
+    checks.update(tail_risk_gate(tail_metrics, tail_policy))
+    return checks
+
+
+def run_v2_validation(
+    spot_manifest: Path,
+    germany_manifest: Path,
+    us_manifest: Path,
+    contract_path: Path,
+    tail_policy_path: Path,
+) -> dict[str, Any]:
+    contract = read_json(contract_path)
+    if contract.get("schema") != "EUR_BOND_SPREAD_CATCHUP_CONTRACT_V2":
+        raise ValueError("unsupported bond-spread catch-up V2 contract")
+    tail_policy = read_json(tail_policy_path)
+    if (
+        tail_policy.get("schema") != "UNIVERSAL_TAIL_RISK_GATE_CONTRACT_V2"
+        or tail_policy.get("policy_id") != contract.get("tail_policy_id")
+    ):
+        raise ValueError("unsupported universal tail-risk policy")
+    spot_evidence, spot = load_h1(spot_manifest, "EUR_USD")
+    germany_evidence, germany = load_h1(germany_manifest, "DE10YB_EUR")
+    us_evidence, us = load_h1(us_manifest, "USB10Y_USD")
+    frame = synchronize(spot, germany, us)
+    candidates, funnel = build_candidates(frame, contract)
+    design_start, design_end = [
+        parse_time(value) for value in contract["population"]["design_training"]
+    ]
+    validation_start, validation_end = [
+        parse_time(value) for value in contract["population"]["validation"]
+    ]
+    confirmation_start = parse_time(
+        contract["population"]["sealed_confirmation_start"]
+    )
+    design_candidates = [
+        event for event in candidates
+        if design_start <= parse_time(event["decision_time_utc"]) < design_end
+    ]
+    validation_candidates = [
+        event for event in candidates
+        if validation_start <= parse_time(event["decision_time_utc"]) < validation_end
+    ]
+    confirmation_ids = sorted(
+        event["event_id"] for event in candidates
+        if parse_time(event["decision_time_utc"]) >= confirmation_start
+    )
+    validation = score_candidates(
+        validation_candidates, frame, contract["execution_geometry"]
+    )
+    metrics = {
+        key: summarize(validation, key)
+        for key in ("treatment", "opposite_control", "delay_control")
+    }
+    month_policy = tail_policy["eligible_month_tail"]
+    sequence_policy = tail_policy["event_sequence_tail"]
+    tail_metrics = {
+        key: tail_risk_metrics(
+            validation,
+            key,
+            minimum_events_per_month=int(
+                month_policy["minimum_events_per_month"]
+            ),
+            rolling_event_window=int(
+                sequence_policy["rolling_event_window"]
+            ),
+        )
+        for key in ("treatment", "opposite_control", "delay_control")
+    }
+    checks = validation_gate_v2(
+        metrics["treatment"],
+        metrics["opposite_control"],
+        metrics["delay_control"],
+        contract["validation_gates"],
+        tail_metrics["treatment"],
+        tail_policy,
+    )
+    return {
+        "schema": "EUR_BOND_SPREAD_CATCHUP_VALIDATION_REPORT_V2",
+        "study_id": contract["study_id"],
+        "tail_policy_id": tail_policy["policy_id"],
+        "status": (
+            "VALIDATION_SURVIVOR_AWAITING_CONFIRMATION_REVIEW"
+            if all(checks.values())
+            else "VALIDATION_REJECTED"
+        ),
+        "sources": {
+            "spot_manifest_id": spot_evidence["manifest_id"],
+            "germany_manifest_id": germany_evidence["manifest_id"],
+            "us_manifest_id": us_evidence["manifest_id"],
+        },
+        "trigger_funnel": funnel,
+        "population": {
+            "design_training_candidates_not_scored": len(design_candidates),
+            "validation_events_scored": len(validation_candidates),
+            "sealed_confirmation_event_count": len(confirmation_ids),
+        },
+        "validation_metrics": metrics,
+        "validation_tail_metrics": tail_metrics,
+        "validation_gate_checks": checks,
+        "confirmation": {
+            "evaluated": False,
+            "event_id_sha256": hashlib.sha256(
+                "\n".join(confirmation_ids).encode()
+            ).hexdigest(),
+        },
+        "authority": {
+            "research_only": True,
+            "finding_activates_strategy": False,
+            "confirmation_requires_separate_human_review": True,
             "lifecycle_or_execution_changed": False,
         },
     }

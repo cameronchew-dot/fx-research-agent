@@ -1,0 +1,32 @@
+{
+  "schema": "UNIVERSAL_TAIL_RISK_GATE_CONTRACT_V2",
+  "policy_id": "UNIVERSAL_TAIL_RISK_GATE_V2",
+  "frozen_before_first_validation_run": true,
+  "scope": "NEW_RESEARCH_SPECIFICATIONS_ONLY",
+  "calendar_consistency": {
+    "minimum_calendar_months_with_events": 24,
+    "minimum_positive_month_rate": 0.55,
+    "all_event_months_included": true
+  },
+  "eligible_month_tail": {
+    "minimum_events_per_month": 3,
+    "minimum_eligible_month_count": 12,
+    "minimum_worst_eligible_month_average_net_r": -0.75
+  },
+  "event_sequence_tail": {
+    "rolling_event_window": 6,
+    "minimum_worst_rolling_event_average_net_r": -0.75
+  },
+  "rationale": {
+    "sparse_months": "One-event months remain in positive-month consistency but cannot alone estimate a monthly regime tail.",
+    "eligible_months": "Three or more independent events are required before a calendar month can hard-fail the tail gate.",
+    "rolling_events": "A six-event rolling gate catches loss clustering independently of arbitrary month boundaries.",
+    "threshold": "Minus 0.75R over six events rejects roughly four full-risk losses without sufficient offsetting gains."
+  },
+  "compatibility": {
+    "existing_frozen_contracts_rewritten": false,
+    "existing_results_reclassified": false,
+    "sealed_partitions_opened_automatically": false,
+    "paper_or_live_authority": false
+  }
+}

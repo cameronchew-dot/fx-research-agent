@@ -87,6 +87,7 @@ python3 ops/research_supervisor.py family-garch-cme-htf
 python3 ops/research_supervisor.py london-fix-inventory-reversal
 python3 ops/research_supervisor.py cme-absorption-reversal
 python3 ops/research_supervisor.py bond-spread-catchup
+python3 ops/research_supervisor.py bond-spread-catchup-v2
 ```
 
 ## Universal family context V2
@@ -155,6 +156,12 @@ worst-month gate: September 2014 contained one event, a stopped trade at
 `-1.158333R`. Under the frozen contract that still rejects V1, so validation
 and confirmation remain sealed. See
 `docs/EUR_BOND_SPREAD_CATCHUP_V1_RESULT.md`.
+
+Future research specifications use the universal V2 tail gate rather than
+allowing one-event months to hard-fail a regime-tail test. Sparse months remain
+in all-month consistency; hard tail checks require at least three events and a
+separate rolling six-event loss-cluster test. Existing studies are not
+reclassified. See `docs/UNIVERSAL_TAIL_RISK_GATE_V2.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
