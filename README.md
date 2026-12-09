@@ -219,6 +219,13 @@ calendar, completed M15 USD/JPY bars, normalized causal 6J participation, and
 paired opposite-direction and delayed-entry controls. See
 `docs/USDJPY_TOKYO_FIX_REVERSAL_V1.md`.
 
+V1 was rejected in development. Its 74 events averaged `-0.047409R`, had a
+`-0.170077R` median, and were positive 45.95% of the time. Waiting one hour
+improved the average to `-0.011694R`, while the opposite direction averaged
+`-0.124689R`. The 64 validation candidates were not scored and 60 confirmation
+candidates remain sealed. See
+`docs/USDJPY_TOKYO_FIX_REVERSAL_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.

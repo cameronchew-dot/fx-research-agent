@@ -19,8 +19,10 @@ review. Similar variants must be grouped into one multiple-comparison family.
    than waiting one additional M15 bar.
 6. **ECB-fix inventory reversal** — V1 rejected as negative and inferior to
    both paired controls.
-7. **Tokyo-fix USD/JPY reversal** — now implemented as frozen V1 using Japanese
-   bank business days, the 09:55 JST TTM window, and normalized 6J context.
+7. **Tokyo-fix USD/JPY reversal** — V1 rejected with negative expectancy,
+   adverse loss clusters, and worse timing than its one-hour-delay control.
+8. **Next untouched priority: London-close inventory unwind after a trend
+   day** — a distinct close-flow mechanism using existing M5 spot and 6E data.
 
 ## Intraday institutional-flow ideas
 
@@ -28,7 +30,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | --- | --- | --- | --- |
 | FIX-01 | Daily London-fix pre-move reversal | M5 spot + 6E | 1–3/week |
 | FIX-02 | ECB-fix pre-move reversal (V1 rejected) | M5 spot + 6E | 1–3/week |
-| FIX-03 | Tokyo-fix USD/JPY reversal | USD/JPY + 6J | 1–3/week |
+| FIX-03 | Tokyo-fix USD/JPY reversal (V1 rejected) | USD/JPY + 6J | 1–3/week |
 | FIX-04 | Tokyo-to-ECB cross-fix continuation | Multi-pair futures | 1–2/week |
 | FIX-05 | ECB-to-London fix reversal sequence | EUR/USD + 6E | 1–2/week |
 | FIX-06 | Month-end fix direction from equity hedge imbalance proxy | Equity returns + FX | Monthly |
