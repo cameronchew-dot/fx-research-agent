@@ -148,6 +148,14 @@ opposite-direction and delayed-entry controls. The preferred matched two-year
 version remains blocked by the absence of German two-year intraday history.
 See `docs/EUR_BOND_SPREAD_CATCHUP_V1.md`.
 
+V1 was a strong development near-miss: 156 independent events averaged
+`+0.121546R`, the median was `+0.135434R`, 51.92% were positive, and the signal
+beat both controls. Eight of nine gates passed. The sole failure was the
+worst-month gate: September 2014 contained one event, a stopped trade at
+`-1.158333R`. Under the frozen contract that still rejects V1, so validation
+and confirmation remain sealed. See
+`docs/EUR_BOND_SPREAD_CATCHUP_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.

@@ -266,7 +266,23 @@ def summarize(events: list[dict[str, Any]], key: str) -> dict[str, Any]:
         value = event[key].get("net_r")
         if value is not None:
             months[event["decision_time_utc"][:7]].append(float(value))
-    month_means = [sum(items) / len(items) for items in months.values()]
+    month_summaries = {
+        month: {
+            "count": len(items),
+            "average_net_r": sum(items) / len(items),
+        }
+        for month, items in months.items()
+    }
+    month_means = [
+        item["average_net_r"] for item in month_summaries.values()
+    ]
+    worst_month = (
+        min(
+            month_summaries,
+            key=lambda month: month_summaries[month]["average_net_r"],
+        )
+        if month_summaries else None
+    )
     positive = sorted((value for value in values if value > 0), reverse=True)
     top_count = max(1, math.ceil(len(values) * 0.05)) if values else 0
     positive_total = sum(positive)
@@ -281,6 +297,10 @@ def summarize(events: list[dict[str, Any]], key: str) -> dict[str, Any]:
             sum(value > 0 for value in month_means) / len(month_means), 6
         ) if month_means else None,
         "worst_month_average_net_r": round(min(month_means), 6) if month_means else None,
+        "worst_month": worst_month,
+        "worst_month_event_count": (
+            month_summaries[worst_month]["count"] if worst_month else None
+        ),
         "top_five_percent_positive_r_contribution_fraction": round(
             sum(positive[:top_count]) / positive_total, 6
         ) if positive_total > 0 else None,

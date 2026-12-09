@@ -16,6 +16,8 @@ class BondSpreadCatchupTest(unittest.TestCase):
         result = summarize(events, "treatment")
         self.assertEqual(result["count"], 2)
         self.assertEqual(result["calendar_month_count"], 2)
+        self.assertEqual(result["worst_month"], "2018-02")
+        self.assertEqual(result["worst_month_event_count"], 1)
 
     def test_gate_requires_edge_over_both_controls(self):
         treatment = {
