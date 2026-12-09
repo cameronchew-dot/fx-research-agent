@@ -97,6 +97,11 @@ features, chronological split, and development gates are frozen in
 every development gate passes. Neither command has lifecycle or execution
 authority.
 
+The frozen primary experiment failed development: AUC improved only `0.004278`,
+Brier score worsened `0.002982`, and top-quintile average net R worsened
+`0.011783R`. Its 6,251-event confirmation set remains sealed. See
+`docs/UNIVERSAL_FAMILY_MARKOV_CME_V2_RESULT.md`.
+
 The quote-pressure confirmation is a governed migration of the trading
 agent's predeclared November 5 experiment. Its evidence export contains only
 structured, timestamp-valid context facts and `RULE_BASELINE` outcomes. The
