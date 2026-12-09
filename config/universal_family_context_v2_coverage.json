@@ -1,0 +1,28 @@
+{
+  "schema": "UNIVERSAL_FAMILY_CONTEXT_V2_COVERAGE_CONTRACT_V1",
+  "study_id": "UNIVERSAL_FAMILY_CONTEXT_V2_COVERAGE_GATE",
+  "outcome_blind": true,
+  "cohort_gates": {
+    "MARKOV_M15_PLUS_CME_6E": {
+      "minimum_independent_events": 2000,
+      "minimum_families": 15
+    },
+    "GARCH_HTF_PLUS_CME_6E": {
+      "minimum_independent_events": 750,
+      "minimum_families": 5
+    },
+    "QUOTE_MARKOV_CME_FORWARD_OVERLAP": {
+      "minimum_independent_events": 500,
+      "minimum_families": 10
+    }
+  },
+  "excluded_sources": {
+    "HMM": "Existing retrospective HMM is not point-in-time and cannot enter V2.",
+    "CENTRALIZED_FX_CVD": "Unavailable; OANDA quote pressure remains a venue proxy."
+  },
+  "authority": {
+    "may_inspect_outcomes": false,
+    "may_activate_strategy": false,
+    "may_change_execution": false
+  }
+}

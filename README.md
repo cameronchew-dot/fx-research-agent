@@ -81,7 +81,21 @@ python3 ops/research_supervisor.py context-export-labels --matrix-metadata data/
 python3 ops/research_supervisor.py signal-regime-enrichment
 python3 ops/research_supervisor.py signal-context-forensics
 python3 ops/research_supervisor.py exit-management-research
+python3 ops/research_supervisor.py family-context-v2-coverage
+python3 ops/research_supervisor.py family-markov-cme-v2
 ```
+
+## Universal family context V2
+
+The V2 lane asks whether richer causal context improves discrimination across
+the corrected EUR/USD family universe. Its coverage audit is outcome-blind and
+keeps HMM, quote pressure, Markov, GARCH, and CME eligibility separate rather
+than pooling partially available sources. The current primary experiment uses
+only completed M15 Markov state and completed 6E futures bars. Its exact
+features, chronological split, and development gates are frozen in
+`config/universal_family_markov_cme_v2.json`; confirmation remains sealed unless
+every development gate passes. Neither command has lifecycle or execution
+authority.
 
 The quote-pressure confirmation is a governed migration of the trading
 agent's predeclared November 5 experiment. Its evidence export contains only

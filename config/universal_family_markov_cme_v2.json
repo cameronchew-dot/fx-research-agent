@@ -1,0 +1,46 @@
+{
+  "schema": "UNIVERSAL_FAMILY_MARKOV_CME_CONTRACT_V2",
+  "study_id": "UNIVERSAL_FAMILY_MARKOV_CME_V2",
+  "instrument": "EUR_USD",
+  "frozen_before_outcome_run": true,
+  "objective": "Test whether causal M15 Markov state and completed 6E futures context add validation discrimination beyond EUR/USD family identity.",
+  "population": {
+    "base_tf": "M15",
+    "canonical_horizon_rule": "SHORTEST_AVAILABLE_HORIZON_PER_FAMILY_SETUP_EVENT",
+    "non_overlapping_holds_within_exact_setup_stream": true,
+    "minimum_independent_rows_per_family": 30
+  },
+  "features": {
+    "markov": ["direction_state", "volatility_state", "volume_state"],
+    "cme_6e_completed_15m": ["direction", "range_ratio", "volume_ratio", "close_location", "trend_60m", "roll_session"],
+    "hmm_excluded": "Existing retrospective HMM is not point-in-time.",
+    "quote_pressure_excluded": "Coverage gate failed with 20 independent events from one family.",
+    "garch_excluded": "Reserved for a separately predeclared HTF cohort."
+  },
+  "chronological_split": {
+    "method": "PER_FAMILY_TIMESTAMP_GROUPED_60_20_20",
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2,
+    "confirmation_fraction": 0.2,
+    "confirmation_sealed_until_development_passes": true
+  },
+  "training": {
+    "model": "DETERMINISTIC_L2_LOGISTIC_SGD",
+    "epochs": 10,
+    "learning_rate": 0.01,
+    "l2": 0.0005,
+    "seed": 20261208
+  },
+  "development_gates": {
+    "minimum_validation_rows": 3000,
+    "minimum_auc_lift_vs_family": 0.01,
+    "minimum_brier_improvement_vs_family": 0.001,
+    "minimum_top_quintile_net_r_lift_vs_family": 0.03
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}
