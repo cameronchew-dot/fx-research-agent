@@ -104,6 +104,7 @@ from fx_research_agent.bond_spread_catchup import (  # noqa: E402
 )
 from fx_research_agent.spot_6e_dislocation import run_study as run_spot_6e_dislocation  # noqa: E402
 from fx_research_agent.ecb_fix_inventory_reversal import run_study as run_ecb_fix_inventory_reversal  # noqa: E402
+from fx_research_agent.post_news_rates_fx_disagreement import run_study as run_post_news_rates_fx_disagreement  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -198,6 +199,9 @@ DEFAULT_SPOT_6E_DISLOCATION_CONTRACT = ROOT / "config" / "eur_spot_6e_dislocatio
 DEFAULT_SPOT_6E_DISLOCATION_REPORT = ROOT / "data" / "eur_spot_6e_dislocation_repair_v1.json"
 DEFAULT_ECB_FIX_CONTRACT = ROOT / "config" / "eur_ecb_fix_inventory_reversal_v1.json"
 DEFAULT_ECB_FIX_REPORT = ROOT / "data" / "eur_ecb_fix_inventory_reversal_v1.json"
+DEFAULT_POST_NEWS_CONTRACT = ROOT / "config" / "eur_post_news_rates_fx_disagreement_v1.json"
+DEFAULT_POST_NEWS_CALENDAR_MANIFEST = ROOT / "data" / "external" / "fred_us_releases_v1" / "manifest.json"
+DEFAULT_POST_NEWS_REPORT = ROOT / "data" / "eur_post_news_rates_fx_disagreement_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -456,6 +460,15 @@ def main() -> int:
     ecb_fix.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
     ecb_fix.add_argument("--output", type=Path, default=DEFAULT_ECB_FIX_REPORT)
     ecb_fix.add_argument("--no-write", action="store_true")
+    post_news = commands.add_parser("post-news-rates-fx-disagreement")
+    post_news.add_argument("--spot-manifest", type=Path, default=DEFAULT_BOND_CATCHUP_SPOT_MANIFEST)
+    post_news.add_argument("--germany-manifest", type=Path, default=DEFAULT_BOND_CATCHUP_GERMANY_MANIFEST)
+    post_news.add_argument("--us-manifest", type=Path, default=DEFAULT_BOND_CATCHUP_US_MANIFEST)
+    post_news.add_argument("--calendar-manifest", type=Path, default=DEFAULT_POST_NEWS_CALENDAR_MANIFEST)
+    post_news.add_argument("--contract", type=Path, default=DEFAULT_POST_NEWS_CONTRACT)
+    post_news.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
+    post_news.add_argument("--output", type=Path, default=DEFAULT_POST_NEWS_REPORT)
+    post_news.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -885,6 +898,18 @@ def main() -> int:
             report = run_ecb_fix_inventory_reversal(
                 args.spot_manifest,
                 args.cme_manifest,
+                args.contract,
+                args.tail_policy,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "post-news-rates-fx-disagreement":
+            report = run_post_news_rates_fx_disagreement(
+                args.spot_manifest,
+                args.germany_manifest,
+                args.us_manifest,
+                args.calendar_manifest,
                 args.contract,
                 args.tail_policy,
             )

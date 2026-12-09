@@ -90,6 +90,8 @@ python3 ops/research_supervisor.py bond-spread-catchup
 python3 ops/research_supervisor.py bond-spread-catchup-v2
 python3 ops/research_supervisor.py spot-6e-dislocation-repair
 python3 ops/research_supervisor.py ecb-fix-inventory-reversal
+python3 ops/fred_us_release_calendar_extract.py
+python3 ops/research_supervisor.py post-news-rates-fx-disagreement
 ```
 
 ## Universal family context V2
@@ -194,6 +196,13 @@ V1 was rejected in development. Its 33 events averaged `-0.286316R`, had a
 opposite-direction and 30-minute-delay controls performed better. Validation
 and confirmation remain sealed. See
 `docs/EUR_ECB_FIX_INVENTORY_REVERSAL_V1_RESULT.md`.
+
+The next frozen macro study tests whether EUR/USD catches up to the direction
+implied by the relative German/U.S. ten-year bond-price response after six
+official U.S. 08:30 New York release families when spot initially moves the
+other way. Release dates are extracted into a hashed immutable calendar;
+forecast-surprise values are not inferred. See
+`docs/EUR_POST_NEWS_RATES_FX_DISAGREEMENT_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

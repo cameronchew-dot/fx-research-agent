@@ -8,8 +8,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
 ## Priority queue
 
 1. **Daily London-fix inventory reversal** — now implemented as the first study.
-2. **Post-news rates/FX disagreement** — rates and FX initially imply opposite
-   interpretations of the same scheduled surprise.
+2. **Post-news rates/FX disagreement** — now implemented as frozen V1; rates
+   and FX initially imply opposite interpretations of the same scheduled event.
 3. **Rates-first EUR/USD catch-up** — matched two-year version is data-blocked;
    ten-year Bund–Treasury catch-up failed untouched V2 validation decisively.
 4. **6E absorption at objective levels** — V1 rejected as too sparse and unable

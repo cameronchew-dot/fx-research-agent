@@ -1,0 +1,78 @@
+{
+  "schema": "EUR_POST_NEWS_RATES_FX_DISAGREEMENT_CONTRACT_V1",
+  "study_id": "EUR_POST_NEWS_RATES_FX_DISAGREEMENT_V1",
+  "frozen_before_outcome_run": true,
+  "tail_policy_id": "UNIVERSAL_TAIL_RISK_GATE_V2",
+  "instrument": "EUR_USD",
+  "mechanism": "SCHEDULED_US_DATA_MOVES_RATES_AND_EURUSD_IN_OPPOSITE_DIRECTIONS_THEN_EURUSD_CATCHES_UP_TO_RATES",
+  "population": {
+    "timezone": "America/New_York",
+    "scheduled_release_local_time": "08:30",
+    "decision_timeframe": "H1",
+    "development": ["2014-01-01T00:00:00Z", "2019-01-01T00:00:00Z"],
+    "validation": ["2019-01-01T00:00:00Z", "2023-01-01T00:00:00Z"],
+    "sealed_confirmation_start": "2023-01-01T00:00:00Z",
+    "independence": "ONE_GROUPED_EVENT_PER_SCHEDULED_TIMESTAMP_THEN_SKIP_PRIMARY_SIX_H1_BAR_HORIZON"
+  },
+  "calendar": {
+    "source": "FRED_RELEASE_DATES",
+    "release_ids": [9, 10, 46, 50, 53, 54],
+    "release_names": [
+      "Advance Monthly Sales for Retail and Food Services",
+      "Consumer Price Index",
+      "Producer Price Index",
+      "Employment Situation",
+      "Gross Domestic Product",
+      "Personal Income and Outlays"
+    ],
+    "simultaneous_releases_are_one_event": true,
+    "forecast_surprise_values_used": false
+  },
+  "signal": {
+    "rates_proxy": "DE10YB_EUR_H1_LOG_RETURN_PCT_MINUS_USB10Y_USD_H1_LOG_RETURN_PCT",
+    "rates_implied_eurusd_direction": "NEGATIVE_SIGN_OF_RATES_PROXY",
+    "spot_initial_response": "EURUSD_EVENT_H1_OPEN_TO_CLOSE_PIPS",
+    "disagreement": "SPOT_INITIAL_DIRECTION_EQUALS_RATES_PROXY_SIGN",
+    "same_new_york_local_hour_baseline_observations": 40,
+    "robust_z_minimum_absolute": 1.5,
+    "absolute_rates_proxy_move_pct_minimum": 0.03,
+    "absolute_spot_initial_move_pips_minimum": 3.0,
+    "spot_atr_period_h1": 14
+  },
+  "execution_geometry": {
+    "entry": "NEXT_EURUSD_H1_OPEN_AFTER_EVENT_HOUR",
+    "direction": "RATES_IMPLIED_EURUSD_DIRECTION",
+    "stop": "MAX_TWELVE_PIPS_OR_SIGNAL_ATR14",
+    "minimum_stop_pips": 12.0,
+    "atr_stop_multiple": 1.0,
+    "target_r": 1.5,
+    "maximum_horizon_h1_bars": 6,
+    "delay_control_bars": 1,
+    "fixed_round_trip_cost_pips": 1.9,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "horizon_exit": "FINAL_H1_CLOSE"
+  },
+  "controls": [
+    "OPPOSITE_DIRECTION_SAME_EVENT_ENTRY_AND_RISK",
+    "ONE_H1_BAR_DELAY_SAME_DIRECTION_AND_RISK"
+  ],
+  "review_gates": {
+    "minimum_development_events": 60,
+    "minimum_validation_events": 60,
+    "minimum_average_net_r": 0.10,
+    "minimum_median_net_r_exclusive": 0.0,
+    "minimum_positive_net_r_rate": 0.45,
+    "minimum_positive_month_rate": 0.55,
+    "minimum_calendar_months_with_events": 24,
+    "maximum_top_five_percent_positive_r_contribution_fraction": 0.50,
+    "minimum_average_net_r_lift_over_each_control": 0.10,
+    "validation_opened_only_after_all_development_gates_pass": true,
+    "confirmation_opened_only_after_all_validation_gates_pass": true
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}
