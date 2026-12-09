@@ -98,6 +98,7 @@ from fx_research_agent.family_markov_cme_v2 import run_study as run_family_marko
 from fx_research_agent.family_garch_cme_htf_v1 import run_study as run_family_garch_cme_htf_v1  # noqa: E402
 from fx_research_agent.london_fix_inventory_reversal import run_study as run_london_fix_inventory_reversal  # noqa: E402
 from fx_research_agent.cme_absorption_reversal import run_study as run_cme_absorption_reversal  # noqa: E402
+from fx_research_agent.bond_spread_catchup import run_study as run_bond_spread_catchup  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -180,6 +181,11 @@ DEFAULT_LONDON_FIX_CONTRACT = ROOT / "config" / "eur_daily_london_fix_inventory_
 DEFAULT_LONDON_FIX_REPORT = ROOT / "data" / "eur_daily_london_fix_inventory_reversal_v1.json"
 DEFAULT_CME_ABSORPTION_CONTRACT = ROOT / "config" / "eur_6e_absorption_prior_day_reversal_v1.json"
 DEFAULT_CME_ABSORPTION_REPORT = ROOT / "data" / "eur_6e_absorption_prior_day_reversal_v1.json"
+DEFAULT_BOND_CATCHUP_SPOT_MANIFEST = EUR_BOT_ROOT / "exports" / "fx_research" / "EUR_USD_HISTORICAL_CANDLES_20261002T200000_b5ba08d52d34.manifest.json"
+DEFAULT_BOND_CATCHUP_GERMANY_MANIFEST = EUR_BOT_ROOT / "exports" / "fx_research" / "DE10YB_EUR_HISTORICAL_CANDLES_20261002T190000_40b5d09bd019.manifest.json"
+DEFAULT_BOND_CATCHUP_US_MANIFEST = EUR_BOT_ROOT / "exports" / "fx_research" / "USB10Y_USD_HISTORICAL_CANDLES_20261002T200000_363ee2c0f861.manifest.json"
+DEFAULT_BOND_CATCHUP_CONTRACT = ROOT / "config" / "eur_bond_spread_catchup_v1.json"
+DEFAULT_BOND_CATCHUP_REPORT = ROOT / "data" / "eur_bond_spread_catchup_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -409,6 +415,13 @@ def main() -> int:
     absorption.add_argument("--contract", type=Path, default=DEFAULT_CME_ABSORPTION_CONTRACT)
     absorption.add_argument("--output", type=Path, default=DEFAULT_CME_ABSORPTION_REPORT)
     absorption.add_argument("--no-write", action="store_true")
+    bond_catchup = commands.add_parser("bond-spread-catchup")
+    bond_catchup.add_argument("--spot-manifest", type=Path, default=DEFAULT_BOND_CATCHUP_SPOT_MANIFEST)
+    bond_catchup.add_argument("--germany-manifest", type=Path, default=DEFAULT_BOND_CATCHUP_GERMANY_MANIFEST)
+    bond_catchup.add_argument("--us-manifest", type=Path, default=DEFAULT_BOND_CATCHUP_US_MANIFEST)
+    bond_catchup.add_argument("--contract", type=Path, default=DEFAULT_BOND_CATCHUP_CONTRACT)
+    bond_catchup.add_argument("--output", type=Path, default=DEFAULT_BOND_CATCHUP_REPORT)
+    bond_catchup.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -799,6 +812,16 @@ def main() -> int:
         elif args.command == "cme-absorption-reversal":
             report = run_cme_absorption_reversal(
                 args.spot_manifest, args.cme_manifest, args.contract,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "bond-spread-catchup":
+            report = run_bond_spread_catchup(
+                args.spot_manifest,
+                args.germany_manifest,
+                args.us_manifest,
+                args.contract,
             )
             if not args.no_write:
                 write_json_atomic(args.output, report)

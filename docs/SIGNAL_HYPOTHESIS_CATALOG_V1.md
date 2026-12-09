@@ -8,7 +8,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
 ## Priority queue
 
 1. **Daily London-fix inventory reversal** — now implemented as the first study.
-2. **Rates-first EUR/USD catch-up** — short-rate differential shock precedes FX.
+2. **Rates-first EUR/USD catch-up** — matched two-year version is data-blocked;
+   the distinct ten-year Bund–Treasury lead/lag study is under evaluation.
 3. **6E absorption at objective levels** — V1 rejected as too sparse and unable
    to beat its delayed-entry control; materially different definitions remain
    catalog ideas, not permission for an informal threshold sweep.
@@ -53,7 +54,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 
 | ID | Hypothesis | Data | Expected cadence |
 | --- | --- | --- | --- |
-| MAC-01 | US–German two-year differential shock catch-up | Intraday rates + FX | 1–3/week |
+| MAC-01 | US–German two-year differential shock catch-up (blocked: no matched German 2Y intraday source) | Intraday rates + FX | 1–3/week |
 | MAC-02 | Rates/FX disagreement after scheduled data | Rates + calendar + FX | 1–3/week |
 | MAC-03 | FOMC target-versus-path shock decomposition | Rate futures + FX | 8/year |
 | MAC-04 | ECB decision-versus-press-conference reversal | Rates + FX | 8/year |
@@ -71,7 +72,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | ID | Hypothesis | Data | Expected cadence |
 | --- | --- | --- | --- |
 | XAS-01 | European bank equities lead EUR/USD | SX7E/US banks + FX | 1–3/week |
-| XAS-02 | Bund–Treasury move leads EUR/USD | Bond futures + FX | 1–3/week |
+| XAS-02 | Bund–Treasury move leads EUR/USD (V1 under evaluation) | Bond proxies + FX | 1–3/week |
 | XAS-03 | Equity/rates risk-sentiment disagreement | Equity futures + yields + FX | 1–3/week |
 | XAS-04 | Gold and real-yield disagreement resolves through FX | Gold + real yields + FX | Weekly |
 | XAS-05 | Oil terms-of-trade pressure on EUR | Brent/WTI + FX | Weekly |

@@ -86,6 +86,7 @@ python3 ops/research_supervisor.py family-markov-cme-v2
 python3 ops/research_supervisor.py family-garch-cme-htf
 python3 ops/research_supervisor.py london-fix-inventory-reversal
 python3 ops/research_supervisor.py cme-absorption-reversal
+python3 ops/research_supervisor.py bond-spread-catchup
 ```
 
 ## Universal family context V2
@@ -139,6 +140,13 @@ definition; both earned `+1.2R` net, but the one-bar delayed control earned the
 same result. The 60-event minimum and delay-control edge gate therefore failed.
 Validation was not scored and confirmation remained sealed. See
 `docs/EUR_6E_ABSORPTION_PRIOR_DAY_REVERSAL_V1_RESULT.md`.
+
+The next frozen lead/lag study uses matched H1 German and US ten-year bond
+proxies. It requires a robust differential shock while EUR/USD remains within
+one-quarter ATR of its pre-shock level, then tests next-hour FX catch-up against
+opposite-direction and delayed-entry controls. The preferred matched two-year
+version remains blocked by the absence of German two-year intraday history.
+See `docs/EUR_BOND_SPREAD_CATCHUP_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
