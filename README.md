@@ -88,6 +88,7 @@ python3 ops/research_supervisor.py london-fix-inventory-reversal
 python3 ops/research_supervisor.py cme-absorption-reversal
 python3 ops/research_supervisor.py bond-spread-catchup
 python3 ops/research_supervisor.py bond-spread-catchup-v2
+python3 ops/research_supervisor.py spot-6e-dislocation-repair
 ```
 
 ## Universal family context V2
@@ -169,6 +170,11 @@ The first V2 test rejected the bond-spread catch-up mechanism in untouched
 direction averaged `+0.089457R`, so this was broad validation decay rather than
 an artifact of the old sparse-month gate. The 2023+ confirmation set remains
 sealed. See `docs/EUR_BOND_SPREAD_CATCHUP_V2_RESULT.md`.
+
+The next frozen mechanism tests spot–6E dislocation repair. It admits only
+high-participation futures impulses that materially outrun spot, excludes roll
+sessions, and evaluates next-M15 EUR/USD catch-up under the universal V2 tail
+policy. See `docs/EUR_SPOT_6E_DISLOCATION_REPAIR_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

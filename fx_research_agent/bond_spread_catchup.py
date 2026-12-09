@@ -218,7 +218,10 @@ def score_candidates(
         },
         index=frame.index,
     )
-    horizon_count = int(geometry["maximum_horizon_h1_bars"])
+    horizon_count = int(
+        geometry.get("maximum_horizon_h1_bars")
+        or geometry["maximum_horizon_m15_bars"]
+    )
     target_r = float(geometry["target_r"])
     cost_pips = float(geometry["fixed_round_trip_cost_pips"])
     scored = []

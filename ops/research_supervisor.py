@@ -102,6 +102,7 @@ from fx_research_agent.bond_spread_catchup import (  # noqa: E402
     run_study as run_bond_spread_catchup,
     run_v2_validation as run_bond_spread_catchup_v2,
 )
+from fx_research_agent.spot_6e_dislocation import run_study as run_spot_6e_dislocation  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -192,6 +193,8 @@ DEFAULT_BOND_CATCHUP_REPORT = ROOT / "data" / "eur_bond_spread_catchup_v1.json"
 DEFAULT_BOND_CATCHUP_V2_CONTRACT = ROOT / "config" / "eur_bond_spread_catchup_v2.json"
 DEFAULT_TAIL_RISK_V2_POLICY = ROOT / "config" / "universal_tail_risk_gate_v2.json"
 DEFAULT_BOND_CATCHUP_V2_REPORT = ROOT / "data" / "eur_bond_spread_catchup_v2.json"
+DEFAULT_SPOT_6E_DISLOCATION_CONTRACT = ROOT / "config" / "eur_spot_6e_dislocation_repair_v1.json"
+DEFAULT_SPOT_6E_DISLOCATION_REPORT = ROOT / "data" / "eur_spot_6e_dislocation_repair_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -436,6 +439,13 @@ def main() -> int:
     bond_catchup_v2.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
     bond_catchup_v2.add_argument("--output", type=Path, default=DEFAULT_BOND_CATCHUP_V2_REPORT)
     bond_catchup_v2.add_argument("--no-write", action="store_true")
+    dislocation = commands.add_parser("spot-6e-dislocation-repair")
+    dislocation.add_argument("--spot-manifest", type=Path, default=DEFAULT_LONDON_FIX_SPOT_MANIFEST)
+    dislocation.add_argument("--cme-manifest", type=Path, default=DEFAULT_CME_6E_CONTINUOUS_MANIFEST)
+    dislocation.add_argument("--contract", type=Path, default=DEFAULT_SPOT_6E_DISLOCATION_CONTRACT)
+    dislocation.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
+    dislocation.add_argument("--output", type=Path, default=DEFAULT_SPOT_6E_DISLOCATION_REPORT)
+    dislocation.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -845,6 +855,16 @@ def main() -> int:
                 args.spot_manifest,
                 args.germany_manifest,
                 args.us_manifest,
+                args.contract,
+                args.tail_policy,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "spot-6e-dislocation-repair":
+            report = run_spot_6e_dislocation(
+                args.spot_manifest,
+                args.cme_manifest,
                 args.contract,
                 args.tail_policy,
             )

@@ -1,0 +1,62 @@
+{
+  "schema": "EUR_SPOT_6E_DISLOCATION_REPAIR_CONTRACT_V1",
+  "study_id": "EUR_SPOT_6E_DISLOCATION_REPAIR_V1",
+  "frozen_before_outcome_run": true,
+  "tail_policy_id": "UNIVERSAL_TAIL_RISK_GATE_V2",
+  "instrument": "EUR_USD",
+  "mechanism": "CENTRALIZED_6E_RETURN_IMPULSE_LEADS_LAGGING_EURUSD_SPOT",
+  "population": {
+    "decision_timeframe": "M15",
+    "development": ["2022-02-02T00:00:00Z", "2024-04-01T00:00:00Z"],
+    "validation": ["2024-04-01T00:00:00Z", "2026-04-01T00:00:00Z"],
+    "sealed_confirmation_start": "2026-04-01T00:00:00Z",
+    "independence": "FIRST_EVENT_THEN_SKIP_PRIMARY_EIGHT_M15_BAR_HORIZON"
+  },
+  "signal": {
+    "return_lookback_m15_bars": 2,
+    "residual_definition": "6E_ADJUSTED_LOG_RETURN_PCT_MINUS_EURUSD_SPOT_LOG_RETURN_PCT",
+    "same_new_york_quarter_hour_baseline_observations": 40,
+    "robust_z_minimum_absolute": 2.5,
+    "absolute_residual_pct_minimum": 0.03,
+    "absolute_6e_return_pct_minimum": 0.02,
+    "6e_return_must_agree_with_residual_direction": true,
+    "6e_volume_ratio_minimum": 1.25,
+    "roll_session_bars_excluded": true,
+    "positive_residual_direction": "LONG",
+    "negative_residual_direction": "SHORT"
+  },
+  "execution_geometry": {
+    "entry": "NEXT_EURUSD_M15_OPEN",
+    "stop": "MAX_SIX_PIPS_OR_SIGNAL_ATR14",
+    "minimum_stop_pips": 6.0,
+    "atr_stop_multiple": 1.0,
+    "target_r": 1.5,
+    "maximum_horizon_m15_bars": 8,
+    "fixed_round_trip_cost_pips": 1.9,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "horizon_exit": "FINAL_M15_CLOSE"
+  },
+  "controls": [
+    "OPPOSITE_DIRECTION_SAME_EVENT_ENTRY_AND_RISK",
+    "ONE_M15_BAR_DELAY_SAME_DIRECTION_AND_RISK"
+  ],
+  "review_gates": {
+    "minimum_development_events": 60,
+    "minimum_validation_events": 60,
+    "minimum_average_net_r": 0.10,
+    "minimum_median_net_r_exclusive": 0.0,
+    "minimum_positive_net_r_rate": 0.45,
+    "minimum_positive_month_rate": 0.55,
+    "minimum_calendar_months_with_events": 24,
+    "maximum_top_five_percent_positive_r_contribution_fraction": 0.50,
+    "minimum_average_net_r_lift_over_each_control": 0.10,
+    "validation_opened_only_after_all_development_gates_pass": true,
+    "confirmation_opened_only_after_all_validation_gates_pass": true
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}
