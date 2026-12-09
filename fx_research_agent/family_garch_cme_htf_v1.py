@@ -49,7 +49,9 @@ def load_cme_frame(parquet_path: Path, first: Any, last: Any):
 
 
 def aggregate_window(frame: Any, start: Any, end: Any) -> dict[str, Any] | None:
-    window = frame[(frame.index >= start) & (frame.index < end)]
+    left = frame.index.searchsorted(start, side="left")
+    right = frame.index.searchsorted(end, side="left")
+    window = frame.iloc[left:right]
     if window.empty:
         return None
     opening = window["adjusted_open"].dropna()
