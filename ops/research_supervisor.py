@@ -95,6 +95,7 @@ from fx_research_agent.strategy_coverage import build_strategy_coverage  # noqa:
 from fx_research_agent.family_meta_label import run_study as run_family_meta_label_study  # noqa: E402
 from fx_research_agent.family_context_v2_coverage import build_coverage_report as build_family_context_v2_coverage  # noqa: E402
 from fx_research_agent.family_markov_cme_v2 import run_study as run_family_markov_cme_v2  # noqa: E402
+from fx_research_agent.family_garch_cme_htf_v1 import run_study as run_family_garch_cme_htf_v1  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -170,6 +171,8 @@ DEFAULT_CME_6E_CONTINUOUS_MANIFEST = ROOT / "data" / "derived" / "databento_cont
 DEFAULT_FAMILY_CONTEXT_V2_FEATURE_MANIFEST = EUR_BOT_ROOT / "exports" / "fx_research" / "eur_family_context_v2_features" / "manifest.json"
 DEFAULT_FAMILY_MARKOV_CME_V2_CONTRACT = ROOT / "config" / "universal_family_markov_cme_v2.json"
 DEFAULT_FAMILY_MARKOV_CME_V2_REPORT = ROOT / "data" / "universal_family_markov_cme_v2.json"
+DEFAULT_FAMILY_GARCH_CME_HTF_CONTRACT = ROOT / "config" / "universal_family_garch_cme_htf_v1.json"
+DEFAULT_FAMILY_GARCH_CME_HTF_REPORT = ROOT / "data" / "universal_family_garch_cme_htf_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -380,6 +383,13 @@ def main() -> int:
     family_v2.add_argument("--contract", type=Path, default=DEFAULT_FAMILY_MARKOV_CME_V2_CONTRACT)
     family_v2.add_argument("--output", type=Path, default=DEFAULT_FAMILY_MARKOV_CME_V2_REPORT)
     family_v2.add_argument("--no-write", action="store_true")
+    family_htf = commands.add_parser("family-garch-cme-htf")
+    family_htf.add_argument("--evidence-manifest", type=Path, default=DEFAULT_FAMILY_META_LABEL_MANIFEST)
+    family_htf.add_argument("--context-manifest", type=Path, default=DEFAULT_FAMILY_CONTEXT_V2_FEATURE_MANIFEST)
+    family_htf.add_argument("--cme-manifest", type=Path, default=DEFAULT_CME_6E_CONTINUOUS_MANIFEST)
+    family_htf.add_argument("--contract", type=Path, default=DEFAULT_FAMILY_GARCH_CME_HTF_CONTRACT)
+    family_htf.add_argument("--output", type=Path, default=DEFAULT_FAMILY_GARCH_CME_HTF_REPORT)
+    family_htf.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -746,6 +756,14 @@ def main() -> int:
             print_json(report)
         elif args.command == "family-markov-cme-v2":
             report = run_family_markov_cme_v2(
+                args.evidence_manifest, args.context_manifest,
+                args.cme_manifest, args.contract,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "family-garch-cme-htf":
+            report = run_family_garch_cme_htf_v1(
                 args.evidence_manifest, args.context_manifest,
                 args.cme_manifest, args.contract,
             )

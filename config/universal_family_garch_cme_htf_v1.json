@@ -1,0 +1,47 @@
+{
+  "schema": "UNIVERSAL_FAMILY_GARCH_CME_HTF_CONTRACT_V1",
+  "study_id": "UNIVERSAL_FAMILY_GARCH_CME_HTF_V1",
+  "instrument": "EUR_USD",
+  "frozen_before_outcome_run": true,
+  "objective": "Test whether causal walk-forward GARCH state and completed trailing-window 6E context add validation discrimination beyond H4/daily family identity.",
+  "population": {
+    "base_timeframes": ["H4", "D"],
+    "canonical_horizon_rule": "SHORTEST_AVAILABLE_HORIZON_PER_FAMILY_SETUP_EVENT",
+    "non_overlapping_holds_within_exact_setup_stream": true,
+    "minimum_independent_rows_per_family": 30
+  },
+  "features": {
+    "garch": ["volatility_state", "volatility_percentile_bucket", "persistence_bucket"],
+    "cme_6e_completed_trailing_window": ["direction", "range_ratio", "volume_ratio", "close_location", "trend_3bar", "roll_session"],
+    "interactions": ["garch_state_x_cme_range", "signal_direction_x_cme_direction"],
+    "trailing_window_hours": {"H4": 4, "D": 24},
+    "baseline_windows": 20,
+    "hmm_markov_quote_pressure_excluded": true
+  },
+  "chronological_split": {
+    "method": "PER_FAMILY_TIMESTAMP_GROUPED_60_20_20",
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2,
+    "confirmation_fraction": 0.2,
+    "confirmation_sealed_until_development_passes": true
+  },
+  "training": {
+    "model": "DETERMINISTIC_L2_LOGISTIC_SGD",
+    "epochs": 10,
+    "learning_rate": 0.01,
+    "l2": 0.0005,
+    "seed": 20261208
+  },
+  "development_gates": {
+    "minimum_validation_rows": 350,
+    "minimum_auc_lift_vs_family": 0.02,
+    "minimum_brier_improvement_vs_family": 0.002,
+    "minimum_top_quintile_net_r_lift_vs_family": 0.03
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}

@@ -83,6 +83,7 @@ python3 ops/research_supervisor.py signal-context-forensics
 python3 ops/research_supervisor.py exit-management-research
 python3 ops/research_supervisor.py family-context-v2-coverage
 python3 ops/research_supervisor.py family-markov-cme-v2
+python3 ops/research_supervisor.py family-garch-cme-htf
 ```
 
 ## Universal family context V2
@@ -101,6 +102,12 @@ The frozen primary experiment failed development: AUC improved only `0.004278`,
 Brier score worsened `0.002982`, and top-quintile average net R worsened
 `0.011783R`. Its 6,251-event confirmation set remains sealed. See
 `docs/UNIVERSAL_FAMILY_MARKOV_CME_V2_RESULT.md`.
+
+The separately frozen HTF cohort compares family identity against causal
+walk-forward GARCH state plus completed trailing-window 6E context for H4 and
+daily events. Its specification is
+`config/universal_family_garch_cme_htf_v1.json`. It is an independent
+development test and does not reopen the rejected M15 confirmation set.
 
 The quote-pressure confirmation is a governed migration of the trading
 agent's predeclared November 5 experiment. Its evidence export contains only
