@@ -103,6 +103,7 @@ from fx_research_agent.bond_spread_catchup import (  # noqa: E402
     run_v2_validation as run_bond_spread_catchup_v2,
 )
 from fx_research_agent.spot_6e_dislocation import run_study as run_spot_6e_dislocation  # noqa: E402
+from fx_research_agent.ecb_fix_inventory_reversal import run_study as run_ecb_fix_inventory_reversal  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -195,6 +196,8 @@ DEFAULT_TAIL_RISK_V2_POLICY = ROOT / "config" / "universal_tail_risk_gate_v2.jso
 DEFAULT_BOND_CATCHUP_V2_REPORT = ROOT / "data" / "eur_bond_spread_catchup_v2.json"
 DEFAULT_SPOT_6E_DISLOCATION_CONTRACT = ROOT / "config" / "eur_spot_6e_dislocation_repair_v1.json"
 DEFAULT_SPOT_6E_DISLOCATION_REPORT = ROOT / "data" / "eur_spot_6e_dislocation_repair_v1.json"
+DEFAULT_ECB_FIX_CONTRACT = ROOT / "config" / "eur_ecb_fix_inventory_reversal_v1.json"
+DEFAULT_ECB_FIX_REPORT = ROOT / "data" / "eur_ecb_fix_inventory_reversal_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -446,6 +449,13 @@ def main() -> int:
     dislocation.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
     dislocation.add_argument("--output", type=Path, default=DEFAULT_SPOT_6E_DISLOCATION_REPORT)
     dislocation.add_argument("--no-write", action="store_true")
+    ecb_fix = commands.add_parser("ecb-fix-inventory-reversal")
+    ecb_fix.add_argument("--spot-manifest", type=Path, default=DEFAULT_LONDON_FIX_SPOT_MANIFEST)
+    ecb_fix.add_argument("--cme-manifest", type=Path, default=DEFAULT_CME_6E_CONTINUOUS_MANIFEST)
+    ecb_fix.add_argument("--contract", type=Path, default=DEFAULT_ECB_FIX_CONTRACT)
+    ecb_fix.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
+    ecb_fix.add_argument("--output", type=Path, default=DEFAULT_ECB_FIX_REPORT)
+    ecb_fix.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -863,6 +873,16 @@ def main() -> int:
             print_json(report)
         elif args.command == "spot-6e-dislocation-repair":
             report = run_spot_6e_dislocation(
+                args.spot_manifest,
+                args.cme_manifest,
+                args.contract,
+                args.tail_policy,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "ecb-fix-inventory-reversal":
+            report = run_ecb_fix_inventory_reversal(
                 args.spot_manifest,
                 args.cme_manifest,
                 args.contract,

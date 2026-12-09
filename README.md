@@ -89,6 +89,7 @@ python3 ops/research_supervisor.py cme-absorption-reversal
 python3 ops/research_supervisor.py bond-spread-catchup
 python3 ops/research_supervisor.py bond-spread-catchup-v2
 python3 ops/research_supervisor.py spot-6e-dislocation-repair
+python3 ops/research_supervisor.py ecb-fix-inventory-reversal
 ```
 
 ## Universal family context V2
@@ -181,6 +182,12 @@ averaged `-0.307680R`, had a `-0.985117R` median, and were positive 35.71% of
 the time. Waiting one M15 bar improved the average to nearly flat, directly
 contradicting the immediate catch-up claim. Validation and confirmation remain
 sealed. See `docs/EUR_SPOT_6E_DISLOCATION_REPAIR_V1_RESULT.md`.
+
+The next institutional-flow study is the ECB reference-rate determination
+window. It combines a large 12:30–14:10 Brussels-time displacement, elevated
+agreeing 6E participation, and a completed post-window reversal candle. The
+official determination window is distinct from the later publication time.
+See `docs/EUR_ECB_FIX_INVENTORY_REVERSAL_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

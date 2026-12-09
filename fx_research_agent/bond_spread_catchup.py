@@ -209,19 +209,22 @@ def score_candidates(
 ) -> list[dict[str, Any]]:
     import pandas as pd
 
+    prefix = "spot_" if "spot_open" in frame.columns else ""
     spot = pd.DataFrame(
         {
-            "open": frame["spot_open"],
-            "high": frame["spot_high"],
-            "low": frame["spot_low"],
-            "close": frame["spot_close"],
+            "open": frame[f"{prefix}open"],
+            "high": frame[f"{prefix}high"],
+            "low": frame[f"{prefix}low"],
+            "close": frame[f"{prefix}close"],
         },
         index=frame.index,
     )
     horizon_count = int(
         geometry.get("maximum_horizon_h1_bars")
-        or geometry["maximum_horizon_m15_bars"]
+        or geometry.get("maximum_horizon_m15_bars")
+        or geometry["maximum_horizon_m5_bars"]
     )
+    delay_bars = int(geometry.get("delay_control_bars") or 1)
     target_r = float(geometry["target_r"])
     cost_pips = float(geometry["fixed_round_trip_cost_pips"])
     scored = []
@@ -231,7 +234,7 @@ def score_candidates(
         entry = float(spot.iloc[entry_position]["open"])
         stop_pips = float(candidate["stop_pips"])
         horizon = spot.iloc[entry_position:entry_position + horizon_count]
-        delay_position = entry_position + 1
+        delay_position = entry_position + delay_bars
         delay_entry = (
             float(spot.iloc[delay_position]["open"])
             if delay_position < len(spot)

@@ -8,7 +8,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
 ## Priority queue
 
 1. **Daily London-fix inventory reversal** — now implemented as the first study.
-2. **ECB-fix inventory reversal** — distinct European institutional fixing.
+2. **ECB-fix inventory reversal** — frozen V1 determination-window study now
+   under evaluation.
 3. **Rates-first EUR/USD catch-up** — matched two-year version is data-blocked;
    ten-year Bund–Treasury catch-up failed untouched V2 validation decisively.
 4. **6E absorption at objective levels** — V1 rejected as too sparse and unable
@@ -24,7 +25,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | ID | Hypothesis | Data | Expected cadence |
 | --- | --- | --- | --- |
 | FIX-01 | Daily London-fix pre-move reversal | M5 spot + 6E | 1–3/week |
-| FIX-02 | ECB-fix pre-move reversal | M5 spot + 6E | 1–3/week |
+| FIX-02 | ECB-fix pre-move reversal (V1 under evaluation) | M5 spot + 6E | 1–3/week |
 | FIX-03 | Tokyo-fix USD/JPY reversal | USD/JPY + 6J | 1–3/week |
 | FIX-04 | Tokyo-to-ECB cross-fix continuation | Multi-pair futures | 1–2/week |
 | FIX-05 | ECB-to-London fix reversal sequence | EUR/USD + 6E | 1–2/week |
