@@ -8,14 +8,14 @@ review. Similar variants must be grouped into one multiple-comparison family.
 ## Priority queue
 
 1. **Daily London-fix inventory reversal** — now implemented as the first study.
-2. **Spot–6E dislocation repair** — frozen V1 futures-leads-spot return
-   dislocation study now under evaluation.
+2. **ECB-fix inventory reversal** — distinct European institutional fixing.
 3. **Rates-first EUR/USD catch-up** — matched two-year version is data-blocked;
    ten-year Bund–Treasury catch-up failed untouched V2 validation decisively.
 4. **6E absorption at objective levels** — V1 rejected as too sparse and unable
    to beat its delayed-entry control; materially different definitions remain
    catalog ideas, not permission for an informal threshold sweep.
-5. **ECB-fix inventory reversal** — distinct European institutional fixing.
+5. **Spot–6E dislocation repair** — V1 rejected as sparse, negative, and worse
+   than waiting one additional M15 bar.
 6. **Post-news rates/FX disagreement** — rates and FX initially imply opposite
    interpretations of the same scheduled surprise.
 
@@ -42,7 +42,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | MIC-02 | Falling price impact after repeated directional volume | 6E | 1–3/week |
 | MIC-03 | Rising price impact with thin volume continuation | 6E | 1–3/week |
 | MIC-04 | Spot leads futures, then futures catches up | Synchronized spot/6E | 2–5/week |
-| MIC-05 | Futures leads spot, then spot catches up (V1 under evaluation) | Synchronized spot/6E | 2–5/week |
+| MIC-05 | Futures leads spot, then spot catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
 | MIC-06 | Temporary normalized spot–futures basis repair | Spot/6E/roll schedule | 1–3/week |
 | MIC-07 | Cross-venue direction disagreement reversal | Spot/6E | 1–3/week |
 | MIC-08 | Quote-pressure exhaustion at a prior-day level | OANDA proxy + spot | 2–5/week |

@@ -176,6 +176,12 @@ high-participation futures impulses that materially outrun spot, excludes roll
 sessions, and evaluates next-M15 EUR/USD catch-up under the universal V2 tail
 policy. See `docs/EUR_SPOT_6E_DISLOCATION_REPAIR_V1.md`.
 
+V1 was rejected in development. Only 14 independent events qualified; they
+averaged `-0.307680R`, had a `-0.985117R` median, and were positive 35.71% of
+the time. Waiting one M15 bar improved the average to nearly flat, directly
+contradicting the immediate catch-up claim. Validation and confirmation remain
+sealed. See `docs/EUR_SPOT_6E_DISLOCATION_REPAIR_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
