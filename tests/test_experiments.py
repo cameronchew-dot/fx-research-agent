@@ -426,6 +426,88 @@ class ExperimentTests(unittest.TestCase):
             },
         )
 
+    def test_liquidity_vacuum_campaign_uses_locked_outcome_blind_thresholds(self):
+        source_contract = {
+            "source_context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+            "source_arm_id": "RULE_BASELINE",
+            "cutover_at_utc": "2026-12-10T17:22:38Z",
+            "cohort_rule": {
+                "type": "LIQUIDITY_VACUUM_FAILED_AUCTION",
+                "maximum_quote_sample_count": 70,
+                "minimum_absolute_net_move_pips": 1.0,
+                "minimum_absolute_directional_path_efficiency": 0.13,
+                "treatment_label": "LOW_SAMPLE_DIRECTIONAL_DISPLACEMENT",
+                "comparator_label": "OTHER_FIRST_READY_CONTEXT",
+            },
+            "execution_authority": False,
+        }
+        campaign = {
+            "instrument": "EUR_USD",
+            "population": {
+                "timeframe": "M15",
+                "allowed_levels": ["PRIOR_DAY_HIGH"],
+                "outcome_horizon_m15_bars": 16,
+                "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+                "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+            },
+            "exact_specification": {
+                "source_contract": source_contract,
+                "source_contract_hash": payload_hash(source_contract),
+            },
+        }
+        candidates = {}
+        contexts = {}
+        outcomes = {}
+        for index, sample_count, net_move, efficiency in (
+            (1, 70, 1.0, 0.13),
+            (2, 71, 2.0, 0.5),
+        ):
+            candidate_id = f"VAC_{index}"
+            decision_time = f"2026-12-10T1{7 + index}:30:00Z"
+            candidates[candidate_id] = {
+                "candidate_id": candidate_id,
+                "episode_id": f"EP_VAC_{index}",
+                "instrument": "EUR_USD",
+                "mechanism_class": "OBJECTIVE_LEVEL_FAILED_AUCTION",
+                "base_timeframe": "M15",
+                "level_signature": "PRIOR_DAY_HIGH",
+                "decision_time_utc": decision_time,
+            }
+            contexts[candidate_id] = {
+                "candidate_id": candidate_id,
+                "episode_id": f"EP_VAC_{index}",
+                "context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+                "status": "READY",
+                "as_of_utc": decision_time,
+                "sample_count": sample_count,
+                "net_move_pips": net_move,
+                "directional_path_efficiency": efficiency,
+            }
+            outcomes[candidate_id] = {
+                "outcome_id": f"OUT_VAC_{index}",
+                "candidate_id": candidate_id,
+                "arm_id": "RULE_BASELINE",
+                "observed_at_utc": "2026-12-11T00:00:00Z",
+                "outcome_source": "FORWARD_ABSTENTION_COUNTERFACTUAL",
+                "realized_net_r": 1.0,
+                "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+                "horizon_bars": 16,
+                "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+            }
+        rows = _quote_pressure_eligible_rows(
+            {
+                "candidates": candidates,
+                "quote_pressure_contexts": contexts,
+                "outcomes": outcomes,
+            },
+            campaign,
+            "2026-12-11T01:00:00Z",
+        )
+        self.assertEqual(
+            {(row["candidate_id"], row["cohort"]) for row in rows},
+            {("VAC_1", "TREATMENT"), ("VAC_2", "COMPARATOR")},
+        )
+
     def test_fully_sampled_negative_result_is_ready_for_rejection_review(self):
         campaign = {
             "review_gates": {

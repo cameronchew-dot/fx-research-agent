@@ -45,7 +45,13 @@ def _load_payload(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def load_market_rows(connection, inbox_dir: Path, instrument: str) -> dict[str, Any]:
+def load_market_rows(
+    connection,
+    inbox_dir: Path,
+    instrument: str,
+    *,
+    window_start_utc: str | None = None,
+) -> dict[str, Any]:
     candles: dict[str, dict[str, Any]] = {}
     spreads: dict[str, dict[str, Any]] = {}
     manifest_ids: list[str] = []
@@ -54,6 +60,11 @@ def load_market_rows(connection, inbox_dir: Path, instrument: str) -> dict[str, 
     ).fetchall():
         registered = json.loads(row["payload_json"])
         if registered.get("instrument") != instrument:
+            continue
+        if (
+            window_start_utc is not None
+            and str(registered.get("window_end_utc") or "") < window_start_utc
+        ):
             continue
         classes = set(registered.get("data_classes") or [])
         if not classes.intersection({"COMPLETED_CANDLES", "HISTORICAL_COMPLETED_CANDLES"}):

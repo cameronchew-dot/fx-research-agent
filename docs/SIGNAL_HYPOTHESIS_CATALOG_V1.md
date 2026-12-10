@@ -32,9 +32,16 @@ review. Similar variants must be grouped into one multiple-comparison family.
 12. **Temporary normalized spot–futures basis repair** — data audit blocked the
     study because causal carry inputs and synchronized executable two-leg
     quotes are absent; no outcomes were scored.
-13. **Tick-rate burst without price progress** — frozen as a new forward-only
-    context campaign using an outcome-blind pre-cutover activity threshold;
-    awaiting explicit campaign approval.
+13. **Tick-rate burst without price progress** — approved and accruing as a
+    forward-only context campaign using an outcome-blind activity threshold.
+14. **Spread shock followed by liquidity normalization** — frozen forward-only
+    reversal signal with reverse-direction and delayed-entry controls.
+15. **Failed auction after a liquidity vacuum** — frozen forward-only context
+    selector using outcome-blind low-sample/displacement thresholds.
+16. **Synthetic EUR-cross breadth catch-up** — frozen forward-only EUR/USD
+    catch-up signal derived from synchronized major-pair candles.
+17. **Ex-EUR dollar-major breadth catch-up** — frozen forward-only EUR/USD
+    catch-up signal requiring GBP/USD, AUD/USD, and USD/JPY agreement.
 
 ## Intraday institutional-flow ideas
 
@@ -63,9 +70,9 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | MIC-06 | Temporary normalized spot–futures basis repair (data-blocked) | Spot/6E/roll schedule + carry + two-leg quotes | 1–3/week |
 | MIC-07 | Cross-venue direction disagreement reversal | Spot/6E | 1–3/week |
 | MIC-08 | Quote-pressure exhaustion at a prior-day level | OANDA proxy + spot | 2–5/week |
-| MIC-09 | Tick-rate burst without price progress (frozen forward draft) | OANDA proxy + spot | 2–5/week |
-| MIC-10 | Spread shock followed by liquidity normalization | Bid/ask + spot | 1–3/week |
-| MIC-11 | Failed auction after a liquidity vacuum | M1/M5 + spread | 1–3/week |
+| MIC-09 | Tick-rate burst without price progress (approved/accruing) | OANDA proxy + spot | 2–5/week |
+| MIC-10 | Spread shock followed by liquidity normalization (frozen forward draft) | Bid/ask + spot | 1–3/week |
+| MIC-11 | Failed auction after a liquidity vacuum (frozen forward draft) | OANDA quote proxy + failed-auction episodes | 1–3/week |
 | MIC-12 | CME roll-session participation distortion fade | 6E roll schedule | Monthly |
 
 ## Macro and rates ideas
@@ -94,8 +101,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | XAS-03 | Equity/rates risk-sentiment disagreement | Equity futures + yields + FX | 1–3/week |
 | XAS-04 | Gold and real-yield disagreement resolves through FX | Gold + real yields + FX | Weekly |
 | XAS-05 | Oil terms-of-trade pressure on EUR | Brent/WTI + FX | Weekly |
-| XAS-06 | EUR/GBP and EUR/JPY breadth precedes EUR/USD | Crosses + EUR/USD | 2–5/week |
-| XAS-07 | Dollar-major breadth confirmation | G10 panel | 2–5/week |
+| XAS-06 | Synthetic EUR/GBP and EUR/JPY breadth precedes EUR/USD (frozen forward draft) | EUR/USD + GBP/USD + USD/JPY | 2–5/week |
+| XAS-07 | Ex-EUR dollar-major breadth confirmation (frozen forward draft) | EUR/USD + GBP/USD + AUD/USD + USD/JPY | 2–5/week |
 | XAS-08 | European-versus-US equity session return lead | Equity indices + FX | 1–3/week |
 | XAS-09 | Cross-currency momentum disagreement reversal | G10 panel | Weekly |
 | XAS-10 | Commodity-currency risk impulse leads EUR/USD | AUD/CAD/NZD + EUR | Weekly |

@@ -3,6 +3,12 @@
 An isolated, token-efficient research workspace for proposing, predeclaring,
 testing, and reviewing FX hypotheses. It is not a trading service.
 
+The December 10 forward mechanism bundle adds four inert campaigns: EUR/USD
+spread-shock normalization reversal, failed auction after a quote-liquidity
+vacuum, synthetic EUR-cross breadth catch-up, and ex-EUR dollar-major breadth
+catch-up. Their exact frozen specifications and controls are documented in
+`docs/FOUR_FORWARD_MECHANISM_CAMPAIGNS_2026-12-10.md`.
+
 ## Authority boundary
 
 The research agent has no OANDA credentials and no broker code. Market data is

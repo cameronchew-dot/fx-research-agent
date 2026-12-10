@@ -10,6 +10,10 @@ from typing import Any
 from .campaigns import campaign_data_readiness, campaign_state
 from .campaign_reviews import latest_campaign_review
 from .asia_range_compression import build_market_evaluation
+from .market_mechanism_forward import (
+    MARKET_MECHANISM_SOURCES,
+    build_market_mechanism_evaluation,
+)
 from .evidence import load_validated_package
 from .market_data import resolve_payload_path, validate_manifest as validate_market_manifest
 from .storage import canonical_json, insert_immutable, payload_hash
@@ -279,6 +283,23 @@ def _quote_pressure_eligible_rows(
             is_treatment = (
                 float(activity) >= float(cohort_rule["minimum_quote_activity_per_second"])
                 and abs(float(net_move)) <= float(cohort_rule["maximum_absolute_net_move_pips"])
+            )
+            cohort = "TREATMENT" if is_treatment else "COMPARATOR"
+            cohort_label = str(
+                cohort_rule["treatment_label"] if is_treatment
+                else cohort_rule["comparator_label"]
+            )
+        elif cohort_rule_type == "LIQUIDITY_VACUUM_FAILED_AUCTION":
+            sample_count = context.get("sample_count")
+            net_move = context.get("net_move_pips")
+            efficiency = context.get("directional_path_efficiency")
+            if sample_count is None or net_move is None or efficiency is None:
+                continue
+            is_treatment = (
+                int(sample_count) <= int(cohort_rule["maximum_quote_sample_count"])
+                and abs(float(net_move)) >= float(cohort_rule["minimum_absolute_net_move_pips"])
+                and abs(float(efficiency))
+                >= float(cohort_rule["minimum_absolute_directional_path_efficiency"])
             )
             cohort = "TREATMENT" if is_treatment else "COMPARATOR"
             cohort_label = str(
@@ -766,7 +787,18 @@ def build_evaluation(
     experiment = json.loads(experiment_row["payload_json"])
     requested_evaluation_time = evaluated_at_utc or utc_now()
     approval_time = str(experiment["approved_at_utc"])
-    if campaign["population"].get("source") == "SEALED_MARKET_DATA_FORWARD_ONLY_AFTER_CAMPAIGN_APPROVAL":
+    source = campaign["population"].get("source")
+    if source in MARKET_MECHANISM_SOURCES:
+        if market_inbox_dir is None:
+            raise ValueError("raw-market campaign evaluation requires a market inbox")
+        return build_market_mechanism_evaluation(
+            connection,
+            campaign,
+            experiment,
+            market_inbox_dir,
+            evaluated_at_utc=requested_evaluation_time,
+        )
+    if source == "SEALED_MARKET_DATA_FORWARD_ONLY_AFTER_CAMPAIGN_APPROVAL":
         if market_inbox_dir is None:
             raise ValueError("raw-market campaign evaluation requires a market inbox")
         return build_market_evaluation(
@@ -795,7 +827,6 @@ def build_evaluation(
     evaluated_at = max(approval_time, evidence_cutoff)
 
     eligible: list[dict[str, Any]] = []
-    source = campaign["population"].get("source")
     if source == "EUR_AGENT_STRATEGY_SHADOW_FORWARD_ONLY":
         eligible = _strategy_shadow_eligible_rows(
             evidence, campaign, approval_time, evidence_cutoff
@@ -803,6 +834,7 @@ def build_evaluation(
     elif source in {
         "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1",
         "EUR_AGENT_LOCKED_TICK_RATE_STALL_FORWARD_CONTRACT_V1",
+        "EUR_AGENT_LOCKED_LIQUIDITY_VACUUM_FORWARD_CONTRACT_V1",
     }:
         eligible = _quote_pressure_eligible_rows(
             evidence,

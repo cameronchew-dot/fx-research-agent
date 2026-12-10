@@ -56,6 +56,22 @@ class CampaignCohortTests(unittest.TestCase):
             / "config"
             / "campaigns"
             / "eur_quote_pressure_reversal_support_forward_v1.json",
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_spread_shock_normalization_reversal_v1.json",
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_liquidity_vacuum_failed_auction_forward_v1.json",
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_synthetic_cross_breadth_catchup_v1.json",
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_usd_major_breadth_catchup_v1.json",
         ]
         for path in paths:
             campaign = load_campaign(path)
@@ -64,6 +80,22 @@ class CampaignCohortTests(unittest.TestCase):
             self.assertFalse(campaign["authority"]["automatic_execution"])
             self.assertFalse(campaign["authority"]["downstream_activation"])
             self.assertFalse(campaign["authority"]["order_authority"])
+
+    def test_liquidity_vacuum_contract_is_outcome_blind_and_hash_locked(self):
+        campaign = load_campaign(
+            ROOT
+            / "config"
+            / "campaigns"
+            / "eur_liquidity_vacuum_failed_auction_forward_v1.json"
+        )
+        source = campaign["exact_specification"]["source_contract"]
+        self.assertEqual(
+            payload_hash(source),
+            campaign["exact_specification"]["source_contract_hash"],
+        )
+        self.assertFalse(source["threshold_provenance"]["outcomes_read"])
+        self.assertEqual(source["threshold_provenance"]["independent_episode_count"], 160)
+        self.assertFalse(source["execution_authority"])
 
     def test_quote_pressure_campaign_embeds_the_original_locked_contract(self):
         campaign = load_campaign(

@@ -626,6 +626,66 @@
       "expected_frequency": "SUBSET_OF_NEW_FAILED_AUCTION_LEVEL_EPISODES_APPROXIMATELY_TOP_ACTIVITY_QUINTILE_BEFORE_FLAT_PROGRESS_FILTER",
       "overlap_notes": "Uses the existing quote stream but tests activity-without-progress rather than signed quote-pressure classification; it is a context selector, not a new raw signal emitter.",
       "next_action": "REGISTER_DRAFT_CAMPAIGN_THEN_REQUIRE_EXPLICIT_HUMAN_APPROVAL_BEFORE_FORWARD_ACCRUAL_COUNTS"
+    },
+    {
+      "hypothesis_id": "HYP_EUR_SPREAD_SHOCK_NORMALIZATION_REVERSAL_V1",
+      "proposed_at_utc": "2026-12-10T17:22:38Z",
+      "proposed_by": "OPERATOR_AND_CODEX_PREDECLARED_MECHANISM",
+      "state": "PROPOSED",
+      "hypothesis_type": "FORWARD_MICROSTRUCTURE_SIGNAL_CONFIRMATION",
+      "classification": "SIGNAL",
+      "priority": 38,
+      "statement": "A directional EUR/USD M15 candle observed with at least a two-times trailing spread shock may overreact when spread normalizes by the next completed bar, creating positive reversal expectancy after observed spread.",
+      "data_requirements": ["COMPLETED_CANDLES", "SPREAD_SAMPLES"],
+      "dependencies": ["POST_APPROVAL_ONLY", "LOCKED_96_BAR_SPREAD_BASELINE", "LOCKED_NORMALIZATION_AND_GEOMETRY", "NON_OVERLAPPING_HORIZONS"],
+      "expected_frequency": "ONE_TO_THREE_PER_WEEK",
+      "overlap_notes": "Distinct from the existing high-spread degradation context campaign because entry occurs only after spread normalization and direction is locked as a fade of the shock candle.",
+      "next_action": "REGISTER_DRAFT_AND_REQUIRE_EXPLICIT_HASH_BOUND_APPROVAL"
+    },
+    {
+      "hypothesis_id": "HYP_EUR_LIQUIDITY_VACUUM_FAILED_AUCTION_V1",
+      "proposed_at_utc": "2026-12-10T17:22:38Z",
+      "proposed_by": "OPERATOR_AND_CODEX_OUTCOME_BLIND_CONTEXT_LEAD",
+      "state": "PROPOSED",
+      "hypothesis_type": "FORWARD_MICROSTRUCTURE_CONTEXT_CONFIRMATION",
+      "classification": "CONTEXT",
+      "priority": 39,
+      "statement": "Objective-level failed auctions following low-sample, directionally efficient OANDA quote displacement may have positive reversal expectancy and outperform other first-ready contexts.",
+      "data_requirements": ["QUOTE_PRESSURE_CONTEXT", "FORWARD_FAILED_AUCTION_EPISODES", "FORWARD_RULE_BASELINE_OUTCOMES"],
+      "dependencies": ["POST_2026_12_10_CUTOVER_ONLY", "OUTCOME_BLIND_PRE_CUTOVER_THRESHOLDS", "FIRST_READY_CONTEXT_PER_EPISODE", "UNCHANGED_RULE_BASELINE_GEOMETRY"],
+      "expected_frequency": "APPROXIMATELY_FIVE_PERCENT_OF_FAILED_AUCTION_EPISODES_PRE_CUTOVER",
+      "overlap_notes": "Uses low sample count plus directional displacement, not MIC-09's high activity without progress condition.",
+      "next_action": "REGISTER_DRAFT_AND_REQUIRE_EXPLICIT_HASH_BOUND_APPROVAL"
+    },
+    {
+      "hypothesis_id": "HYP_EUR_SYNTHETIC_CROSS_BREADTH_CATCHUP_V1",
+      "proposed_at_utc": "2026-12-10T17:22:38Z",
+      "proposed_by": "OPERATOR_AND_CODEX_PREDECLARED_MECHANISM",
+      "state": "PROPOSED",
+      "hypothesis_type": "FORWARD_CROSS_PAIR_SIGNAL_CONFIRMATION",
+      "classification": "SIGNAL",
+      "priority": 40,
+      "statement": "When synthetic EUR/GBP and EUR/JPY four-bar returns agree beyond their trailing median absolute scales while EUR/USD lags, EUR/USD may catch up with positive net expectancy.",
+      "data_requirements": ["EUR_USD_COMPLETED_CANDLES", "GBP_USD_COMPLETED_CANDLES", "USD_JPY_COMPLETED_CANDLES", "EUR_USD_SPREAD_SAMPLES"],
+      "dependencies": ["POST_APPROVAL_ONLY", "SYNCHRONIZED_COMPLETED_M15_CANDLES", "LOCKED_SYNTHETIC_CROSS_FORMULAS", "PAIRED_CONTROLS"],
+      "expected_frequency": "TWO_TO_FIVE_PER_WEEK",
+      "overlap_notes": "Tests EUR-specific cross breadth and explicitly treats derived crosses as synthetic, avoiding any claim of direct EUR/GBP or EUR/JPY venue observations.",
+      "next_action": "REGISTER_DRAFT_AND_REQUIRE_EXPLICIT_HASH_BOUND_APPROVAL"
+    },
+    {
+      "hypothesis_id": "HYP_EUR_USD_MAJOR_BREADTH_CATCHUP_V1",
+      "proposed_at_utc": "2026-12-10T17:22:38Z",
+      "proposed_by": "OPERATOR_AND_CODEX_PREDECLARED_MECHANISM",
+      "state": "PROPOSED",
+      "hypothesis_type": "FORWARD_CROSS_PAIR_SIGNAL_CONFIRMATION",
+      "classification": "SIGNAL",
+      "priority": 41,
+      "statement": "When GBP/USD, AUD/USD, and USD/JPY agree on a scaled dollar move while EUR/USD lags, EUR/USD may catch up with positive net expectancy.",
+      "data_requirements": ["EUR_USD_COMPLETED_CANDLES", "GBP_USD_COMPLETED_CANDLES", "AUD_USD_COMPLETED_CANDLES", "USD_JPY_COMPLETED_CANDLES", "EUR_USD_SPREAD_SAMPLES"],
+      "dependencies": ["POST_APPROVAL_ONLY", "SYNCHRONIZED_COMPLETED_M15_CANDLES", "LOCKED_USD_DIRECTION_NORMALIZATION", "PAIRED_CONTROLS"],
+      "expected_frequency": "TWO_TO_FIVE_PER_WEEK",
+      "overlap_notes": "Uses ex-EUR dollar breadth, distinct from EUR-cross residual breadth; overlap is monitored but neither campaign has execution authority.",
+      "next_action": "REGISTER_DRAFT_AND_REQUIRE_EXPLICIT_HASH_BOUND_APPROVAL"
     }
   ]
 }

@@ -1,0 +1,80 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_SPREAD_SHOCK_NORMALIZATION_REVERSAL_V1",
+  "hypothesis_id": "HYP_EUR_SPREAD_SHOCK_NORMALIZATION_REVERSAL_V1",
+  "created_at_utc": "2026-12-10T17:22:38Z",
+  "state": "DRAFT",
+  "title": "EUR/USD spread-shock normalization reversal",
+  "instrument": "EUR_USD",
+  "mechanism_class": "SPREAD_SHOCK_LIQUIDITY_NORMALIZATION_REVERSAL",
+  "research_question": "After a directional M15 candle coincides with a spread shock, does reversal after the next completed bar normalizes liquidity have positive net expectancy and beat locked timing and direction controls?",
+  "null_hypothesis": "Post-normalization reversal expectancy is non-positive or fails to beat either paired control after observed spread.",
+  "required_data_classes": ["COMPLETED_CANDLES", "SPREAD_SAMPLES"],
+  "population": {
+    "source": "SEALED_SPREAD_NORMALIZATION_FORWARD_V1",
+    "timeframe": "M15",
+    "instrument_pip_size": 0.0001
+  },
+  "independence_unit": {
+    "unit": "NON_OVERLAPPING_POST_NORMALIZATION_FIXED_HORIZON",
+    "multiple_controls_count_once": true
+  },
+  "exact_specification": {
+    "frozen_at_utc": "2026-12-10T17:22:38Z",
+    "spread_shock": {
+      "trailing_completed_m15_bars": 96,
+      "minimum_spread_multiple": 2.0,
+      "minimum_body_atr_fraction": 0.25
+    },
+    "normalization": {
+      "required_within_completed_m15_bars": 1,
+      "maximum_spread_multiple": 1.25
+    },
+    "direction": "FADE_SHOCK_CANDLE_DIRECTION_AFTER_NORMALIZATION",
+    "entry": "NEXT_M15_OPEN_AFTER_NORMALIZATION_CLOSE",
+    "stop": "MAX_ATR14_OR_3_PIPS",
+    "minimum_stop_pips": 3.0,
+    "target_r": 1.5,
+    "maximum_horizon_m15_bars": 8,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "preapproval_events_excluded": true
+  },
+  "controls": [
+    {
+      "control_id": "OPPOSITE_DIRECTION_SAME_EVENT",
+      "definition": "Continue in the shock-candle direction at the identical entry, stop distance, target, horizon, and spread."
+    },
+    {
+      "control_id": "ONE_BAR_DELAY_SAME_DIRECTION",
+      "definition": "Enter the reversal one completed M15 bar later with otherwise identical geometry and observed decision spread."
+    }
+  ],
+  "metrics": {
+    "primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_PAIRED_CONTROLS",
+    "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "SAMPLE_COUNT"],
+    "outcome_types_pooled": false
+  },
+  "review_gates": {
+    "minimum_resolved_independent_treatment_episodes": 30,
+    "treatment_average_net_r_must_be_positive": true,
+    "treatment_median_net_r_must_be_nonnegative": true,
+    "lift_over_each_control_must_be_positive": true,
+    "review_is_not_promotion": true
+  },
+  "multiple_comparisons_policy": {
+    "confirmatory_slice_count": 1,
+    "parameter_sweeps_allowed": false,
+    "other_breakdowns": "DESCRIPTIVE_ONLY"
+  },
+  "stopping_rules": {
+    "no_early_success_declaration": true,
+    "no_early_parameter_retuning": true,
+    "review_only_after_declared_sample_gate": true
+  },
+  "authority": {
+    "automatic_approval": false,
+    "automatic_execution": false,
+    "downstream_activation": false,
+    "order_authority": false
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "EUR_AGENT_LIQUIDITY_VACUUM_FAILED_AUCTION_FORWARD_CONTRACT_V1",
+  "hypothesis_id": "HYP_EUR_LIQUIDITY_VACUUM_FAILED_AUCTION_V1",
+  "specification_status": "FROZEN_AWAITING_CAMPAIGN_APPROVAL",
+  "frozen_at_utc": "2026-12-10T17:22:38Z",
+  "cutover_at_utc": "2026-12-10T17:22:38Z",
+  "source_context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+  "source_arm_id": "RULE_BASELINE",
+  "statement": "A new independent objective-level failed auction preceded by no more than 70 quote samples, at least 1.0 pip absolute net movement, and at least 0.13 absolute directional path efficiency may have positive reversal expectancy and outperform other first-ready contexts.",
+  "cohort_rule": {
+    "type": "LIQUIDITY_VACUUM_FAILED_AUCTION",
+    "maximum_quote_sample_count": 70,
+    "minimum_absolute_net_move_pips": 1.0,
+    "minimum_absolute_directional_path_efficiency": 0.13,
+    "treatment_label": "LOW_SAMPLE_DIRECTIONAL_DISPLACEMENT",
+    "comparator_label": "OTHER_FIRST_READY_CONTEXT"
+  },
+  "threshold_provenance": {
+    "outcomes_read": false,
+    "source": "LOCAL_EUR_AGENT_FIRST_READY_QUOTE_PRESSURE_CONTEXTS_ONLY",
+    "independent_episode_count": 160,
+    "sample_count_q20": 70.0,
+    "absolute_net_move_q50": 1.0,
+    "absolute_directional_path_efficiency_q60": 0.132867,
+    "frozen_efficiency_threshold": 0.13,
+    "pre_cutover_joint_context_count": 9
+  },
+  "outcome_metric": "REALIZED_NET_R_UNCHANGED_SOURCE_GEOMETRY",
+  "first_review_gate": {
+    "minimum_treatment_episode_count": 20,
+    "minimum_comparison_episode_count": 40
+  },
+  "evaluation_unit": "FIRST_READY_QUOTE_PRESSURE_SNAPSHOT_PER_POST_CUTOVER_INDEPENDENT_LEVEL_EPISODE",
+  "pre_cutover_contexts_excluded": true,
+  "provider_calls_added": false,
+  "included_in_model_input": false,
+  "automatic_activation_allowed": false,
+  "execution_authority": false,
+  "live_enabled": false
+}
