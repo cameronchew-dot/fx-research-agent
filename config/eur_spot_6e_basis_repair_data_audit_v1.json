@@ -1,0 +1,36 @@
+{
+  "schema": "EUR_SPOT_6E_BASIS_REPAIR_DATA_AUDIT_V1",
+  "audit_id": "EUR_SPOT_6E_BASIS_REPAIR_DATA_AUDIT_20261209",
+  "hypothesis_id": "MIC-06",
+  "status": "BLOCKED_MISSING_CAUSAL_CARRY_AND_TWO_LEG_EXECUTION_DATA",
+  "available": {
+    "eurusd_completed_m15_spot_candles": true,
+    "6e_raw_source_prices": true,
+    "6e_selected_contract_symbol": true,
+    "6e_contract_expiration": true,
+    "6e_causal_roll_schedule": true,
+    "6e_roll_session_flags": true
+  },
+  "missing": {
+    "timestamp_valid_matched_maturity_eur_short_rate_curve": true,
+    "timestamp_valid_matched_maturity_usd_short_rate_curve": true,
+    "observed_historical_forward_points_alternative": true,
+    "synchronized_executable_spot_bid_ask": true,
+    "synchronized_executable_6e_bid_ask": true
+  },
+  "rejected_shortcuts": [
+    "RAW_FUTURES_MINUS_SPOT_WITHOUT_CARRY_ADJUSTMENT",
+    "ROLLING_MEAN_LABELED_AS_THEORETICAL_FAIR_BASIS",
+    "ONE_LEG_DIRECTIONAL_OUTCOME_LABELED_AS_BASIS_REPAIR",
+    "MIDPRICE_PAIR_PNL_WITHOUT_TWO_LEG_COSTS"
+  ],
+  "minimum_unblock_condition": "PROVIDE_POINT_IN_TIME_CARRY_OR_OBSERVED_FORWARD_POINTS_AND_SYNCHRONIZED_EXECUTABLE_TWO_LEG_QUOTES",
+  "authority": {
+    "research_only": true,
+    "campaign_created": false,
+    "outcomes_scored": false,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}

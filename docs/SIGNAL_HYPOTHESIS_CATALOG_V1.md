@@ -29,6 +29,9 @@ review. Similar variants must be grouped into one multiple-comparison family.
     negative absolute expectancy despite beating both negative controls.
 11. **Spot leads futures, then futures catches up** — futures-only V1 rejected
     as extremely sparse, negative, and inferior to both paired controls.
+12. **Temporary normalized spot–futures basis repair** — data audit blocked the
+    study because causal carry inputs and synchronized executable two-leg
+    quotes are absent; no outcomes were scored.
 
 ## Intraday institutional-flow ideas
 
@@ -54,7 +57,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | MIC-03 | Rising price impact with thin volume continuation (V1 rejected) | 6E | 1–3/week |
 | MIC-04 | Spot leads futures, then futures catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
 | MIC-05 | Futures leads spot, then spot catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
-| MIC-06 | Temporary normalized spot–futures basis repair | Spot/6E/roll schedule | 1–3/week |
+| MIC-06 | Temporary normalized spot–futures basis repair (data-blocked) | Spot/6E/roll schedule + carry + two-leg quotes | 1–3/week |
 | MIC-07 | Cross-venue direction disagreement reversal | Spot/6E | 1–3/week |
 | MIC-08 | Quote-pressure exhaustion at a prior-day level | OANDA proxy + spot | 2–5/week |
 | MIC-09 | Tick-rate burst without price progress | OANDA proxy + spot | 2–5/week |

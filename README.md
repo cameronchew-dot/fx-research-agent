@@ -270,6 +270,13 @@ the time. The opposite control averaged `-0.198637R`, while a one-M15 delay
 improved to `-0.040023R`. There were no validation or confirmation candidates.
 See `docs/EUR_SPOT_LEADS_6E_CATCHUP_V1_RESULT.md`.
 
+The `MIC-06` spot–6E basis-repair audit is data-blocked. Contract identity,
+expiration, raw futures prices, and roll exclusions are available, but the
+repository lacks timestamp-valid matched-maturity EUR/USD carry inputs or
+observed forward points and synchronized executable quotes for both legs. No
+outcomes were scored. See
+`docs/EUR_SPOT_6E_BASIS_REPAIR_DATA_AUDIT_V1.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
