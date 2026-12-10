@@ -94,6 +94,7 @@ python3 ops/fred_us_release_calendar_extract.py
 python3 ops/research_supervisor.py post-news-rates-fx-disagreement
 python3 ops/japan_bank_holiday_extract.py
 python3 ops/research_supervisor.py tokyo-fix-reversal
+python3 ops/research_supervisor.py falling-price-impact-reversal
 ```
 
 ## Universal family context V2
@@ -225,6 +226,12 @@ improved the average to `-0.011694R`, while the opposite direction averaged
 `-0.124689R`. The 64 validation candidates were not scored and 60 confirmation
 candidates remain sealed. See
 `docs/USDJPY_TOKYO_FIX_REVERSAL_V1_RESULT.md`.
+
+The next frozen microstructure study tests whether repeated same-direction 6E
+bars with sustained volume but strictly falling price movement per normalized
+volume unit predict EUR/USD reversal. Candle direction is explicitly a proxy,
+not aggressor-side order flow or CVD. See
+`docs/EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

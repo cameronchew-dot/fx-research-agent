@@ -1,0 +1,66 @@
+{
+  "schema": "EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_CONTRACT_V1",
+  "study_id": "EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_V1",
+  "frozen_before_outcome_run": true,
+  "tail_policy_id": "UNIVERSAL_TAIL_RISK_GATE_V2",
+  "instrument": "EUR_USD",
+  "mechanism": "REPEATED_SAME_DIRECTION_FUTURES_VOLUME_WITH_DECLINING_PRICE_IMPACT_PRECEDES_SHORT_HORIZON_REVERSAL",
+  "measurement_caveat": "CME_BAR_DIRECTION_AND_VOLUME_PROXY_ONLY_NOT_AGGRESSOR_SIDE_ORDER_FLOW_OR_CVD",
+  "population": {
+    "decision_timeframe": "M15",
+    "development": ["2018-09-20T00:00:00Z", "2023-01-01T00:00:00Z"],
+    "validation": ["2023-01-01T00:00:00Z", "2025-01-01T00:00:00Z"],
+    "sealed_confirmation_start": "2025-01-01T00:00:00Z",
+    "independence": "FIRST_QUALIFYING_SEQUENCE_THEN_SKIP_FULL_PRIMARY_SIXTEEN_M15_BAR_HORIZON"
+  },
+  "signal": {
+    "futures_product": "6E_CAUSAL_CONTINUOUS",
+    "sequence_bars": 3,
+    "minimum_source_minutes_per_bar": 10,
+    "same_direction_definition": "CLOSE_ABOVE_OPEN_FOR_UP_OR_CLOSE_BELOW_OPEN_FOR_DOWN_ON_ALL_THREE_BARS",
+    "volume_baseline": "MEDIAN_SAME_NEW_YORK_LOCAL_QUARTER_HOUR_OVER_PRIOR_20_AVAILABLE_OBSERVATIONS",
+    "minimum_volume_ratio_each_bar": 1.0,
+    "minimum_sum_volume_ratio": 3.75,
+    "minimum_cumulative_move_pips": 6.0,
+    "price_impact_proxy": "ABSOLUTE_OPEN_TO_CLOSE_PIPS_DIVIDED_BY_SAME_SLOT_VOLUME_RATIO",
+    "impact_must_strictly_decline_each_bar": true,
+    "maximum_final_to_first_impact_ratio": 0.60,
+    "cme_roll_session_excluded": true
+  },
+  "execution_geometry": {
+    "entry": "NEXT_EURUSD_M15_OPEN_AFTER_THIRD_FUTURES_BAR",
+    "direction": "OPPOSITE_THREE_BAR_FUTURES_DIRECTION",
+    "stop": "MAX_FIVE_PIPS_OR_PRIOR_COMPLETED_SPOT_ATR14",
+    "minimum_stop_pips": 5.0,
+    "atr_stop_multiple": 1.0,
+    "target_r": 1.5,
+    "maximum_horizon_m15_bars": 16,
+    "delay_control_bars": 4,
+    "fixed_round_trip_cost_pips": 1.5,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "horizon_exit": "FINAL_M15_CLOSE"
+  },
+  "controls": [
+    "CONTINUATION_DIRECTION_SAME_EVENT_ENTRY_AND_RISK",
+    "ONE_HOUR_DELAY_REVERSAL_SAME_RISK"
+  ],
+  "review_gates": {
+    "minimum_development_events": 60,
+    "minimum_validation_events": 60,
+    "minimum_average_net_r": 0.10,
+    "minimum_median_net_r_exclusive": 0.0,
+    "minimum_positive_net_r_rate": 0.45,
+    "minimum_positive_month_rate": 0.55,
+    "minimum_calendar_months_with_events": 24,
+    "maximum_top_five_percent_positive_r_contribution_fraction": 0.50,
+    "minimum_average_net_r_lift_over_each_control": 0.10,
+    "validation_opened_only_after_all_development_gates_pass": true,
+    "confirmation_opened_only_after_all_validation_gates_pass": true
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false
+  }
+}

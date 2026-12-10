@@ -21,8 +21,10 @@ review. Similar variants must be grouped into one multiple-comparison family.
    both paired controls.
 7. **Tokyo-fix USD/JPY reversal** — V1 rejected with negative expectancy,
    adverse loss clusters, and worse timing than its one-hour-delay control.
-8. **Next untouched priority: London-close inventory unwind after a trend
-   day** — a distinct close-flow mechanism using existing M5 spot and 6E data.
+8. **London-close inventory unwind after a trend day** — closed as duplicative
+   of the already rejected 16:00 London-fix reversal outcome population.
+9. **Falling price impact after repeated directional volume** — now implemented
+   as frozen V1 using a conservative 6E candle-direction/volume proxy.
 
 ## Intraday institutional-flow ideas
 
@@ -35,7 +37,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | FIX-05 | ECB-to-London fix reversal sequence | EUR/USD + 6E | 1–2/week |
 | FIX-06 | Month-end fix direction from equity hedge imbalance proxy | Equity returns + FX | Monthly |
 | FIX-07 | Quarter-end balance-sheet unwind | FX + calendar | Quarterly |
-| FIX-08 | London close inventory unwind after trend day | M5 spot | 1–2/week |
+| FIX-08 | London close inventory unwind after trend day (duplicate of FIX-01; closed) | M5 spot | 1–2/week |
 | FIX-09 | New York option-cut pin release | Expiry strikes + spot | 1–3/week |
 | FIX-10 | Holiday-eve liquidity premium reversal | Holiday calendar + spot | Monthly |
 
@@ -44,7 +46,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | ID | Hypothesis | Data | Expected cadence |
 | --- | --- | --- | --- |
 | MIC-01 | 6E high-volume/low-range absorption reversal (V1 rejected) | 6E + spot levels | 2–5/week |
-| MIC-02 | Falling price impact after repeated directional volume | 6E | 1–3/week |
+| MIC-02 | Falling price impact after repeated directional volume (frozen V1) | 6E | 1–3/week |
 | MIC-03 | Rising price impact with thin volume continuation | 6E | 1–3/week |
 | MIC-04 | Spot leads futures, then futures catches up | Synchronized spot/6E | 2–5/week |
 | MIC-05 | Futures leads spot, then spot catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
