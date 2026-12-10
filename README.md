@@ -42,6 +42,13 @@ the production runtime. They schedule bot and agent exports, immutable research
 ingestion, daily campaign evaluation, and weekly governed proposals. None of
 these units has broker credentials or order authority.
 
+All supervisor commands sharing the research database are serialized through
+an advisory lock. `FX_RESEARCH_DB_LOCK_TIMEOUT_SECONDS` controls how long a
+job waits for another supervisor job (default: 1800 seconds), while
+`FX_RESEARCH_SQLITE_BUSY_TIMEOUT_SECONDS` controls SQLite's own bounded wait
+(default: 300 seconds). File databases use WAL mode; immutable campaign and
+evidence records are unchanged.
+
 The shared `eur-runtime-backup` service runs after Friday's market close and
 backs up all three SQLite systems. The FX research backup keeps exactly the
 latest three verified copies.

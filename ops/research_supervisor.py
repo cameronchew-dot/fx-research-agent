@@ -43,7 +43,7 @@ from fx_research_agent.proposals import (  # noqa: E402
     run_proposal_cycle,
 )
 from fx_research_agent.registry import backlog, import_genesis, review_hypothesis, status  # noqa: E402
-from fx_research_agent.storage import connect  # noqa: E402
+from fx_research_agent.storage import connect, database_process_lock  # noqa: E402
 from fx_research_agent.notifications import (  # noqa: E402
     notification_status,
     notify_gate_crossings,
@@ -539,7 +539,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    with connect(args.db) as connection:
+    process_lock_timeout = float(
+        os.getenv("FX_RESEARCH_DB_LOCK_TIMEOUT_SECONDS", "1800")
+    )
+    with database_process_lock(
+        args.db,
+        timeout_seconds=process_lock_timeout,
+    ), connect(args.db) as connection:
         if args.command == "init-db":
             print_json(status(connection))
         elif args.command == "import-genesis":

@@ -2,12 +2,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
+import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+import fcntl
+
 
 SCHEMA_VERSION = "FX_RESEARCH_AGENT_DB_V12"
+DEFAULT_SQLITE_BUSY_TIMEOUT_SECONDS = 300.0
+DEFAULT_PROCESS_LOCK_TIMEOUT_SECONDS = 1800.0
 
 
 def canonical_json(value: Any) -> str:
@@ -20,10 +27,50 @@ def payload_hash(value: Any) -> str:
 
 def connect(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(db_path)
+    timeout_seconds = float(
+        os.getenv(
+            "FX_RESEARCH_SQLITE_BUSY_TIMEOUT_SECONDS",
+            str(DEFAULT_SQLITE_BUSY_TIMEOUT_SECONDS),
+        )
+    )
+    connection = sqlite3.connect(db_path, timeout=timeout_seconds)
     connection.row_factory = sqlite3.Row
+    connection.execute(f"PRAGMA busy_timeout={max(0, int(timeout_seconds * 1000))}")
+    if str(db_path) != ":memory:":
+        connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA synchronous=NORMAL")
     initialize(connection)
     return connection
+
+
+@contextmanager
+def database_process_lock(
+    db_path: Path,
+    *,
+    timeout_seconds: float = DEFAULT_PROCESS_LOCK_TIMEOUT_SECONDS,
+    poll_seconds: float = 0.25,
+):
+    """Serialize supervisor jobs that share the research SQLite database."""
+
+    lock_path = Path(f"{db_path}.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + max(0.0, timeout_seconds)
+    with lock_path.open("a+", encoding="utf-8") as handle:
+        while True:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(
+                        f"timed out waiting for research database lock: {lock_path}"
+                    )
+                time.sleep(min(max(0.01, poll_seconds), remaining))
+        try:
+            yield lock_path
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def initialize(connection: sqlite3.Connection) -> None:
@@ -319,11 +366,19 @@ def initialize(connection: sqlite3.Connection) -> None:
             ON external_research_results(hypothesis_id, knowable_at_utc, result_id);
         """
     )
-    connection.execute(
-        "INSERT INTO metadata(key, value) VALUES('schema_version', ?) "
-        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-        (SCHEMA_VERSION,),
-    )
+    schema_row = connection.execute(
+        "SELECT value FROM metadata WHERE key='schema_version'"
+    ).fetchone()
+    if schema_row is None:
+        connection.execute(
+            "INSERT INTO metadata(key, value) VALUES('schema_version', ?)",
+            (SCHEMA_VERSION,),
+        )
+    elif schema_row["value"] != SCHEMA_VERSION:
+        connection.execute(
+            "UPDATE metadata SET value=? WHERE key='schema_version'",
+            (SCHEMA_VERSION,),
+        )
     connection.commit()
 
 
