@@ -277,6 +277,13 @@ observed forward points and synchronized executable quotes for both legs. No
 outcomes were scored. See
 `docs/EUR_SPOT_6E_BASIS_REPAIR_DATA_AUDIT_V1.md`.
 
+The `MIC-09` forward draft tests whether a first-ready OANDA quote context with
+at least `1.13` updates/second but no more than `0.25` pip absolute progress
+selects better failed-auction reversals. The activity threshold is the rounded
+outcome-blind 80th percentile from 160 pre-cutover independent contexts; those
+contexts are excluded from the forward test. See
+`docs/EUR_TICK_RATE_STALL_FORWARD_V1.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.

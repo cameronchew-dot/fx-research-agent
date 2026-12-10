@@ -1,0 +1,137 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_TICK_RATE_STALL_FORWARD_V1",
+  "hypothesis_id": "HYP_EUR_TICK_RATE_BURST_WITHOUT_PROGRESS_V1",
+  "created_at_utc": "2026-12-10T03:58:45Z",
+  "state": "DRAFT",
+  "title": "EUR/USD tick-rate burst without price progress forward confirmation",
+  "instrument": "EUR_USD",
+  "mechanism_class": "TICK_RATE_BURST_WITHOUT_PRICE_PROGRESS",
+  "research_question": "Does a first-ready high-activity OANDA quote context with no material net price progress select failed-auction reversal candidates with positive net R and better outcomes than other first-ready contexts?",
+  "null_hypothesis": "Burst-without-progress contexts have non-positive average net R or do not outperform the locked other-context comparison population.",
+  "required_data_classes": [
+    "QUOTE_PRESSURE_CONTEXT",
+    "FORWARD_FAILED_AUCTION_EPISODES",
+    "FORWARD_RULE_BASELINE_OUTCOMES"
+  ],
+  "population": {
+    "source": "EUR_AGENT_LOCKED_TICK_RATE_STALL_FORWARD_CONTRACT_V1",
+    "candidate_family": "FAILED_AUCTION_AT_OBJECTIVE_LEVEL",
+    "allowed_levels": [
+      "PRIOR_DAY_HIGH",
+      "PRIOR_DAY_LOW",
+      "ASIA_SESSION_HIGH",
+      "ASIA_SESSION_LOW",
+      "LONDON_SESSION_HIGH",
+      "LONDON_SESSION_LOW",
+      "NY_SESSION_HIGH",
+      "NY_SESSION_LOW"
+    ],
+    "timeframe": "M15",
+    "outcome_horizon_m15_bars": 16,
+    "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"
+  },
+  "independence_unit": {
+    "unit": "FIRST_READY_QUOTE_PRESSURE_SNAPSHOT_PER_POST_CUTOVER_INDEPENDENT_LEVEL_EPISODE",
+    "multiple_arms_count_once": true,
+    "repeated_same_episode_candidates_count_once": true
+  },
+  "exact_specification": {
+    "cohort_rule": {
+      "type": "TICK_RATE_BURST_WITHOUT_PRICE_PROGRESS",
+      "minimum_quote_activity_per_second": 1.13,
+      "maximum_absolute_net_move_pips": 0.25,
+      "treatment": "BURST_WITHOUT_PROGRESS",
+      "comparator": "OTHER_FIRST_READY_CONTEXT"
+    },
+    "source_contract_hash": "c4a9c77456bf08c180d59c6f4caa3f1919dfe93c9b8ecdd2a8c8ef624768de8b",
+    "source_contract": {
+      "schema": "EUR_AGENT_TICK_RATE_STALL_FORWARD_CONTRACT_V1",
+      "hypothesis_id": "HYP_EUR_TICK_RATE_BURST_WITHOUT_PROGRESS_V1",
+      "specification_status": "FROZEN_AWAITING_CAMPAIGN_APPROVAL",
+      "frozen_at_utc": "2026-12-10T03:58:45Z",
+      "cutover_at_utc": "2026-12-10T03:58:45Z",
+      "source_context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+      "source_arm_id": "RULE_BASELINE",
+      "statement": "The first timestamp-valid quote-pressure context in a new independent failed-auction level episode with quote activity at or above 1.13 updates per second and absolute net movement at or below 0.25 pip has positive average net R in the candidate reversal direction and outperforms all other first-ready contexts.",
+      "cohort_rule": {
+        "type": "TICK_RATE_BURST_WITHOUT_PRICE_PROGRESS",
+        "minimum_quote_activity_per_second": 1.13,
+        "maximum_absolute_net_move_pips": 0.25,
+        "treatment_label": "BURST_WITHOUT_PROGRESS",
+        "comparator_label": "OTHER_FIRST_READY_CONTEXT"
+      },
+      "threshold_provenance": {
+        "outcomes_read": false,
+        "source": "LOCAL_EUR_AGENT_FIRST_READY_QUOTE_PRESSURE_CONTEXTS_ONLY",
+        "independent_episode_count": 160,
+        "observed_activity_q80": 1.131042,
+        "frozen_activity_threshold": 1.13,
+        "flat_progress_threshold_source": "EUR_AGENT_QUOTE_PRESSURE_SHADOW_CONTRACT_V1",
+        "flat_progress_pips": 0.25
+      },
+      "outcome_metric": "REALIZED_NET_R_UNCHANGED_SOURCE_GEOMETRY",
+      "first_review_gate": {
+        "minimum_treatment_episode_count": 20,
+        "minimum_comparison_episode_count": 40
+      },
+      "primary_endpoint": "TREATMENT_AVERAGE_NET_R_GREATER_THAN_ZERO_AND_GREATER_THAN_COMPARISON_AVERAGE_NET_R",
+      "secondary_endpoint": "TREATMENT_POSITIVE_RATE_GREATER_THAN_COMPARISON_POSITIVE_RATE",
+      "evaluation_unit": "FIRST_READY_QUOTE_PRESSURE_SNAPSHOT_PER_POST_CUTOVER_INDEPENDENT_LEVEL_EPISODE",
+      "pre_cutover_contexts_excluded": true,
+      "provider_calls_added": false,
+      "included_in_model_input": false,
+      "automatic_activation_allowed": false,
+      "execution_authority": false,
+      "live_enabled": false
+    }
+  },
+  "controls": [
+    {
+      "control_id": "OTHER_FIRST_READY_CONTEXT",
+      "definition": "Every otherwise eligible post-cutover first-ready context that does not satisfy both locked treatment thresholds.",
+      "post_selection_mutation_allowed": false
+    },
+    {
+      "control_id": "PRE_CUTOVER_CONTEXTS_EXCLUDED",
+      "definition": "The 160 contexts used only for outcome-blind threshold selection cannot enter treatment or comparison outcomes.",
+      "post_selection_mutation_allowed": false
+    }
+  ],
+  "metrics": {
+    "primary": "TREATMENT_AVERAGE_NET_R_AND_TREATMENT_MINUS_COMPARISON_AVERAGE_NET_R",
+    "expected_direction": "POSITIVE",
+    "secondary": [
+      "TREATMENT_POSITIVE_NET_R_RATE",
+      "COMPARISON_POSITIVE_NET_R_RATE",
+      "TREATMENT_MINUS_COMPARISON_POSITIVE_RATE",
+      "SAMPLE_COUNTS"
+    ],
+    "outcome_types_pooled": false
+  },
+  "review_gates": {
+    "minimum_resolved_independent_treatment_episodes": 20,
+    "minimum_resolved_independent_comparator_episodes": 40,
+    "treatment_average_net_r_must_be_positive": true,
+    "primary_lift_must_be_positive": true,
+    "review_is_not_promotion": true
+  },
+  "multiple_comparisons_policy": {
+    "confirmatory_slice_count": 1,
+    "only_confirmatory_slice": "BURST_WITHOUT_PROGRESS_VS_OTHER_FIRST_READY_CONTEXT",
+    "all_other_breakdowns": "DESCRIPTIVE_ONLY",
+    "parameter_sweeps_allowed": false
+  },
+  "stopping_rules": {
+    "no_early_success_declaration": true,
+    "no_early_parameter_retuning": true,
+    "review_only_after_declared_sample_gates": true
+  },
+  "authority": {
+    "automatic_approval": false,
+    "automatic_execution": false,
+    "downstream_activation": false,
+    "order_authority": false
+  }
+}

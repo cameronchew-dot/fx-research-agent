@@ -339,6 +339,93 @@ class ExperimentTests(unittest.TestCase):
             {("C2", "TREATMENT"), ("C3", "COMPARATOR")},
         )
 
+    def test_tick_rate_stall_campaign_uses_frozen_forward_cutover(self):
+        source_contract = {
+            "source_context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+            "source_arm_id": "RULE_BASELINE",
+            "cutover_at_utc": "2026-12-10T03:58:45Z",
+            "cohort_rule": {
+                "type": "TICK_RATE_BURST_WITHOUT_PRICE_PROGRESS",
+                "minimum_quote_activity_per_second": 1.13,
+                "maximum_absolute_net_move_pips": 0.25,
+                "treatment_label": "BURST_WITHOUT_PROGRESS",
+                "comparator_label": "OTHER_FIRST_READY_CONTEXT",
+            },
+            "execution_authority": False,
+        }
+        campaign = {
+            "instrument": "EUR_USD",
+            "population": {
+                "timeframe": "M15",
+                "allowed_levels": ["PRIOR_DAY_HIGH"],
+                "outcome_horizon_m15_bars": 16,
+                "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+                "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+            },
+            "exact_specification": {
+                "source_contract": source_contract,
+                "source_contract_hash": payload_hash(source_contract),
+            },
+        }
+        candidates = {}
+        contexts = {}
+        outcomes = {}
+        for index, decision_time, activity, net_move in (
+            (1, "2026-12-10T03:50:00Z", 2.0, 0.0),
+            (2, "2026-12-10T04:00:00Z", 1.13, 0.25),
+            (3, "2026-12-10T04:15:00Z", 1.12, 0.10),
+            (4, "2026-12-10T04:30:00Z", 2.00, 0.26),
+        ):
+            candidate_id = f"TICK_{index}"
+            candidates[candidate_id] = {
+                "candidate_id": candidate_id,
+                "episode_id": f"EP_{index}",
+                "instrument": "EUR_USD",
+                "mechanism_class": "OBJECTIVE_LEVEL_FAILED_AUCTION",
+                "base_timeframe": "M15",
+                "level_signature": "PRIOR_DAY_HIGH",
+                "decision_time_utc": decision_time,
+            }
+            contexts[candidate_id] = {
+                "candidate_id": candidate_id,
+                "episode_id": f"EP_{index}",
+                "context_schema": "EUR_AGENT_QUOTE_PRESSURE_CONTEXT_V1",
+                "status": "READY",
+                "as_of_utc": decision_time,
+                "classification": "AMBIGUOUS",
+                "quote_activity_per_second": activity,
+                "net_move_pips": net_move,
+            }
+            outcomes[candidate_id] = {
+                "outcome_id": f"OUT_{index}",
+                "candidate_id": candidate_id,
+                "arm_id": "RULE_BASELINE",
+                "observed_at_utc": "2026-12-10T10:00:00Z",
+                "outcome_source": "FORWARD_ABSTENTION_COUNTERFACTUAL",
+                "realized_net_r": 1.0,
+                "entry_model": "NEXT_M15_OPEN_WITH_DECISION_SPREAD",
+                "horizon_bars": 16,
+                "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+            }
+        rows = _quote_pressure_eligible_rows(
+            {
+                "candidates": candidates,
+                "quote_pressure_contexts": contexts,
+                "outcomes": outcomes,
+            },
+            campaign,
+            "2026-12-10T11:00:00Z",
+        )
+
+        self.assertEqual(
+            {(row["candidate_id"], row["cohort"], row["cohort_label"]) for row in rows},
+            {
+                ("TICK_2", "TREATMENT", "BURST_WITHOUT_PROGRESS"),
+                ("TICK_3", "COMPARATOR", "OTHER_FIRST_READY_CONTEXT"),
+                ("TICK_4", "COMPARATOR", "OTHER_FIRST_READY_CONTEXT"),
+            },
+        )
+
     def test_fully_sampled_negative_result_is_ready_for_rejection_review(self):
         campaign = {
             "review_gates": {

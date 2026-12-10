@@ -226,9 +226,11 @@ def _quote_pressure_eligible_rows(
         raise ValueError("quote-pressure source contract must remain non-executing")
 
     cutover = str(source_contract["cutover_at_utc"])
-    treatment = str(source_contract["treatment_classification"])
+    cohort_rule = source_contract.get("cohort_rule") or {}
+    cohort_rule_type = str(cohort_rule.get("type") or "LOCKED_QUOTE_PRESSURE_CLASSIFICATION")
+    treatment = str(source_contract.get("treatment_classification") or "")
     comparisons = {
-        str(value) for value in source_contract["comparison_classifications"]
+        str(value) for value in source_contract.get("comparison_classifications", [])
     }
     first_ready_by_episode: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
     for candidate in sorted(
@@ -269,12 +271,28 @@ def _quote_pressure_eligible_rows(
     rows = []
     for episode_id, (candidate, context) in first_ready_by_episode.items():
         classification = str(context.get("classification") or "")
-        if classification == treatment:
-            cohort = "TREATMENT"
-        elif classification in comparisons:
-            cohort = "COMPARATOR"
+        if cohort_rule_type == "TICK_RATE_BURST_WITHOUT_PRICE_PROGRESS":
+            activity = context.get("quote_activity_per_second")
+            net_move = context.get("net_move_pips")
+            if activity is None or net_move is None:
+                continue
+            is_treatment = (
+                float(activity) >= float(cohort_rule["minimum_quote_activity_per_second"])
+                and abs(float(net_move)) <= float(cohort_rule["maximum_absolute_net_move_pips"])
+            )
+            cohort = "TREATMENT" if is_treatment else "COMPARATOR"
+            cohort_label = str(
+                cohort_rule["treatment_label"] if is_treatment
+                else cohort_rule["comparator_label"]
+            )
         else:
-            continue
+            if classification == treatment:
+                cohort = "TREATMENT"
+            elif classification in comparisons:
+                cohort = "COMPARATOR"
+            else:
+                continue
+            cohort_label = classification
         for outcome in sorted(
             outcomes_by_candidate.get(str(candidate["candidate_id"]), []),
             key=lambda value: (
@@ -302,7 +320,7 @@ def _quote_pressure_eligible_rows(
                     "outcome_source": outcome["outcome_source"],
                     "realized_net_r": outcome.get("realized_net_r"),
                     "cohort": cohort,
-                    "cohort_label": classification,
+                    "cohort_label": cohort_label,
                     "source_contract_hash": expected_hash,
                 }
             )
@@ -782,7 +800,10 @@ def build_evaluation(
         eligible = _strategy_shadow_eligible_rows(
             evidence, campaign, approval_time, evidence_cutoff
         )
-    elif source == "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1":
+    elif source in {
+        "EUR_AGENT_LOCKED_QUOTE_PRESSURE_FORWARD_CONTRACT_V1",
+        "EUR_AGENT_LOCKED_TICK_RATE_STALL_FORWARD_CONTRACT_V1",
+    }:
         eligible = _quote_pressure_eligible_rows(
             evidence,
             campaign,

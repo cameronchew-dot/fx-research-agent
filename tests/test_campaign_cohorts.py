@@ -3,18 +3,41 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fx_research_agent.campaigns import load_campaign
+from fx_research_agent.campaigns import load_campaign, validate_campaign
 from fx_research_agent.experiments import (
     _candidate_levels_allowed,
     _classify_spread_degradation,
     _classify_touch_degradation,
 )
+from fx_research_agent.storage import payload_hash
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class CampaignCohortTests(unittest.TestCase):
+    def test_tick_rate_stall_campaign_is_forward_only_and_inert(self):
+        path = ROOT / "config" / "campaigns" / "eur_tick_rate_stall_forward_v1.json"
+        campaign = json.loads(path.read_text(encoding="utf-8"))
+        validate_campaign(campaign)
+
+        source = campaign["exact_specification"]["source_contract"]
+        self.assertEqual(
+            payload_hash(source),
+            campaign["exact_specification"]["source_contract_hash"],
+        )
+        self.assertEqual(source["cutover_at_utc"], "2026-12-10T03:58:45Z")
+        self.assertFalse(source["threshold_provenance"]["outcomes_read"])
+        self.assertEqual(
+            source["cohort_rule"]["minimum_quote_activity_per_second"],
+            1.13,
+        )
+        self.assertEqual(
+            source["cohort_rule"]["maximum_absolute_net_move_pips"],
+            0.25,
+        )
+        self.assertFalse(campaign["authority"]["order_authority"])
+
     def test_new_campaign_specs_are_valid_and_inert(self):
         paths = [
             ROOT

@@ -32,6 +32,9 @@ review. Similar variants must be grouped into one multiple-comparison family.
 12. **Temporary normalized spot–futures basis repair** — data audit blocked the
     study because causal carry inputs and synchronized executable two-leg
     quotes are absent; no outcomes were scored.
+13. **Tick-rate burst without price progress** — frozen as a new forward-only
+    context campaign using an outcome-blind pre-cutover activity threshold;
+    awaiting explicit campaign approval.
 
 ## Intraday institutional-flow ideas
 
@@ -60,7 +63,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | MIC-06 | Temporary normalized spot–futures basis repair (data-blocked) | Spot/6E/roll schedule + carry + two-leg quotes | 1–3/week |
 | MIC-07 | Cross-venue direction disagreement reversal | Spot/6E | 1–3/week |
 | MIC-08 | Quote-pressure exhaustion at a prior-day level | OANDA proxy + spot | 2–5/week |
-| MIC-09 | Tick-rate burst without price progress | OANDA proxy + spot | 2–5/week |
+| MIC-09 | Tick-rate burst without price progress (frozen forward draft) | OANDA proxy + spot | 2–5/week |
 | MIC-10 | Spread shock followed by liquidity normalization | Bid/ask + spot | 1–3/week |
 | MIC-11 | Failed auction after a liquidity vacuum | M1/M5 + spread | 1–3/week |
 | MIC-12 | CME roll-session participation distortion fade | 6E roll schedule | Monthly |

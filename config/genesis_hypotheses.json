@@ -602,6 +602,30 @@
         "REGIME_ENRICHMENT_960d7c68b09076a829e2"
       ],
       "next_action": "BEGIN_NEW_FORWARD_ONLY_ALIGNED_AND_OPPOSED_ACCRUAL_AFTER_EXPLICIT_CAMPAIGN_APPROVAL"
+    },
+    {
+      "hypothesis_id": "HYP_EUR_TICK_RATE_BURST_WITHOUT_PROGRESS_V1",
+      "proposed_at_utc": "2026-12-10T03:58:45Z",
+      "proposed_by": "OPERATOR_AND_CODEX_OUTCOME_BLIND_CONTEXT_LEAD",
+      "state": "PROPOSED",
+      "hypothesis_type": "FORWARD_MICROSTRUCTURE_CONTEXT_CONFIRMATION",
+      "classification": "CONTEXT",
+      "priority": 37,
+      "statement": "For new independent objective-level failed-auction episodes, a first-ready OANDA quote context with at least 1.13 updates per second but no more than 0.25 pip absolute net progress may identify reversal candidates with positive net R and outperform other first-ready contexts.",
+      "data_requirements": [
+        "QUOTE_PRESSURE_CONTEXT",
+        "FORWARD_FAILED_AUCTION_EPISODES",
+        "FORWARD_RULE_BASELINE_OUTCOMES"
+      ],
+      "dependencies": [
+        "POST_2026_12_10_CUTOVER_ONLY",
+        "OUTCOME_BLIND_PRE_CUTOVER_Q80_ACTIVITY_THRESHOLD",
+        "LOCKED_POINT25_PIP_FLAT_PROGRESS_THRESHOLD",
+        "FIRST_READY_CONTEXT_PER_INDEPENDENT_EPISODE"
+      ],
+      "expected_frequency": "SUBSET_OF_NEW_FAILED_AUCTION_LEVEL_EPISODES_APPROXIMATELY_TOP_ACTIVITY_QUINTILE_BEFORE_FLAT_PROGRESS_FILTER",
+      "overlap_notes": "Uses the existing quote stream but tests activity-without-progress rather than signed quote-pressure classification; it is a context selector, not a new raw signal emitter.",
+      "next_action": "REGISTER_DRAFT_CAMPAIGN_THEN_REQUIRE_EXPLICIT_HUMAN_APPROVAL_BEFORE_FORWARD_ACCRUAL_COUNTS"
     }
   ]
 }
