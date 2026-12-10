@@ -64,8 +64,9 @@ class StorageConcurrencyTests(unittest.TestCase):
                     pass
             process.join(timeout=2.0)
             self.assertEqual(process.exitcode, 0)
-            with database_process_lock(db, timeout_seconds=0.1):
-                pass
+            with database_process_lock(db, timeout_seconds=0.1) as metrics:
+                self.assertEqual(metrics["lock_path"], f"{db}.lock")
+                self.assertGreaterEqual(metrics["wait_seconds"], 0.0)
 
 
 if __name__ == "__main__":

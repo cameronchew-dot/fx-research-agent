@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fx_research_agent.automation import (
     _build_progress_snapshot,
+    _campaign_matches_evidence_change,
     _manifest_inputs_unchanged,
     _should_skip_unchanged_inputs,
     load_policy,
@@ -250,7 +251,7 @@ class AutomationPolicyTests(unittest.TestCase):
             )
         )
 
-    def test_scheduled_refresh_skips_unchanged_inputs_but_manual_refresh_does_not(self):
+    def test_threshold_refresh_skips_unchanged_inputs_but_full_refreshes_do_not(self):
         previous = {
             "evidence_manifest_ids": [],
             "market_data_manifest_ids": ["MARKET_1"],
@@ -261,7 +262,7 @@ class AutomationPolicyTests(unittest.TestCase):
             }
         }
 
-        self.assertTrue(
+        self.assertFalse(
             _should_skip_unchanged_inputs(
                 "DAILY_SCHEDULE", previous, campaign, [], ["MARKET_1"]
             )
@@ -278,6 +279,33 @@ class AutomationPolicyTests(unittest.TestCase):
         self.assertFalse(
             _should_skip_unchanged_inputs(
                 "MANUAL", previous, campaign, [], ["MARKET_1"]
+            )
+        )
+
+    def test_evidence_change_scope_routes_only_matching_campaigns(self):
+        campaign = {
+            "instrument": "EUR_USD",
+            "required_data_classes": ["FORWARD_FAILED_AUCTION_EPISODES"],
+        }
+        self.assertTrue(
+            _campaign_matches_evidence_change(
+                campaign,
+                ["EUR_USD"],
+                ["FORWARD_FAILED_AUCTION_EPISODES"],
+            )
+        )
+        self.assertFalse(
+            _campaign_matches_evidence_change(
+                campaign,
+                ["USD_JPY"],
+                ["FORWARD_FAILED_AUCTION_EPISODES"],
+            )
+        )
+        self.assertFalse(
+            _campaign_matches_evidence_change(
+                campaign,
+                ["EUR_USD"],
+                ["QUOTE_PRESSURE_CONTEXT"],
             )
         )
 

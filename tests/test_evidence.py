@@ -57,7 +57,16 @@ class EvidenceTests(unittest.TestCase):
             second = sync_evidence_exports(connection, source, root / "inbox")
             status = evidence_status(connection)
         self.assertEqual(first["inserted_count"], 1)
+        self.assertEqual(first["inserted_manifest_ids"], ["EVIDENCE_1"])
+        self.assertEqual(first["changed_instruments"], ["EUR_USD"])
+        self.assertEqual(
+            first["changed_data_classes"],
+            ["FORWARD_FAILED_AUCTION_EPISODES", "FORWARD_RULE_BASELINE_OUTCOMES"],
+        )
         self.assertEqual(second["unchanged_count"], 1)
+        self.assertEqual(second["inserted_manifest_ids"], [])
+        self.assertEqual(second["changed_instruments"], [])
+        self.assertEqual(second["changed_data_classes"], [])
         self.assertEqual(status["research_evidence_status"], "READY")
         self.assertIn("FORWARD_RULE_BASELINE_OUTCOMES", status["available_data_classes"])
 

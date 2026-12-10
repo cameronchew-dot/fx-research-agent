@@ -49,6 +49,12 @@ job waits for another supervisor job (default: 1800 seconds), while
 (default: 300 seconds). File databases use WAL mode; immutable campaign and
 evidence records are unchanged.
 
+Evidence syncs only trigger threshold evaluation when they register a new
+manifest, and the refresh is routed by instrument plus required data class.
+Empty syncs report `SKIPPED_NO_NEW_EVIDENCE`. The daily evaluation remains a
+full reconciliation. The latest command runtime and database-lock wait are
+written to `data/supervisor_runtime_status.json`.
+
 The shared `eur-runtime-backup` service runs after Friday's market close and
 backs up all three SQLite systems. The FX research backup keeps exactly the
 latest three verified copies.

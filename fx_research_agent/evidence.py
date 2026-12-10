@@ -152,8 +152,13 @@ def sync_evidence_exports(connection, source_dir: Path, inbox_dir: Path) -> dict
         "inserted_count": 0,
         "unchanged_count": 0,
         "usable_count": 0,
+        "inserted_manifest_ids": [],
+        "changed_instruments": [],
+        "changed_data_classes": [],
         "rejected": [],
     }
+    changed_instruments: set[str] = set()
+    changed_data_classes: set[str] = set()
     manifests = sorted(source_dir.glob("*.manifest.json")) if source_dir.exists() else []
     for manifest_path in manifests:
         summary["manifest_count"] += 1
@@ -171,6 +176,12 @@ def sync_evidence_exports(connection, source_dir: Path, inbox_dir: Path) -> dict
                     result = register_manifest(connection, local_manifest)
                     summary["inserted_count" if result["inserted"] else "unchanged_count"] += 1
                     summary["usable_count"] += int(result["usable_for_testing"])
+                    if result["inserted"]:
+                        summary["inserted_manifest_ids"].append(result["manifest_id"])
+                        changed_instruments.add(str(source_manifest["instrument"]))
+                        changed_data_classes.update(
+                            str(value) for value in source_manifest["data_classes"]
+                        )
                 else:
                     summary["unchanged_count"] += 1
                     summary["usable_count"] += int(row["usable_for_testing"])
@@ -186,8 +197,16 @@ def sync_evidence_exports(connection, source_dir: Path, inbox_dir: Path) -> dict
             result = register_manifest(connection, local_manifest)
             summary["inserted_count" if result["inserted"] else "unchanged_count"] += 1
             summary["usable_count"] += int(result["usable_for_testing"])
+            if result["inserted"]:
+                summary["inserted_manifest_ids"].append(result["manifest_id"])
+                changed_instruments.add(str(manifest["instrument"]))
+                changed_data_classes.update(
+                    str(value) for value in manifest["data_classes"]
+                )
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             summary["rejected"].append({"manifest": str(manifest_path), "error": str(exc)})
+    summary["changed_instruments"] = sorted(changed_instruments)
+    summary["changed_data_classes"] = sorted(changed_data_classes)
     summary["sync_status"] = "OK" if not summary["rejected"] else "PARTIAL"
     return summary
 

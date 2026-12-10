@@ -135,7 +135,7 @@ def _should_skip_unchanged_inputs(
     market_manifest_ids: list[str],
 ) -> bool:
     return (
-        trigger != "MANUAL"
+        trigger == "EVIDENCE_SYNC_THRESHOLD_CHECK"
         and previous is not None
         and _manifest_inputs_unchanged(
             previous,
@@ -144,6 +144,25 @@ def _should_skip_unchanged_inputs(
             market_manifest_ids,
         )
     )
+
+
+def _campaign_matches_evidence_change(
+    campaign: dict[str, Any],
+    changed_instruments: list[str] | None,
+    changed_data_classes: list[str] | None,
+) -> bool:
+    if changed_instruments is not None and not (
+        set(campaign_instruments(campaign)) & set(changed_instruments)
+    ):
+        return False
+    required_classes = {
+        str(value) for value in campaign.get("required_data_classes", [])
+    }
+    if changed_data_classes is not None and not (
+        required_classes & set(changed_data_classes)
+    ):
+        return False
+    return True
 
 
 def _build_progress_snapshot(
@@ -177,6 +196,8 @@ def refresh_approved_campaigns(
     market_inbox: Path | None = None,
     trigger: str,
     observed_at_utc: str | None = None,
+    changed_instruments: list[str] | None = None,
+    changed_data_classes: list[str] | None = None,
 ) -> dict[str, Any]:
     if trigger not in {"DAILY_SCHEDULE", "EVIDENCE_SYNC_THRESHOLD_CHECK", "MANUAL"}:
         raise ValueError("unsupported evaluation refresh trigger")
@@ -190,6 +211,37 @@ def refresh_approved_campaigns(
             "SELECT payload_json FROM research_campaigns WHERE campaign_id=?", (campaign_id,)
         ).fetchone()
         campaign = json.loads(campaign_row["payload_json"])
+        previous = _latest_progress(connection, campaign_id)
+        if (
+            trigger == "EVIDENCE_SYNC_THRESHOLD_CHECK"
+            and not _campaign_matches_evidence_change(
+                campaign,
+                changed_instruments,
+                changed_data_classes,
+            )
+        ):
+            campaigns.append(
+                {
+                    "campaign_id": campaign_id,
+                    "progress_snapshot_inserted": False,
+                    "independent_episode_count": int(
+                        previous.get("independent_episode_count", 0)
+                        if previous
+                        else 0
+                    ),
+                    "sample_gate_reached": bool(
+                        previous.get("sample_gate_reached", False)
+                        if previous
+                        else False
+                    ),
+                    "sample_gate_crossed_now": False,
+                    "evaluation_refreshed": False,
+                    "run_id": None,
+                    "review_status": "SKIPPED_NO_DEPENDENT_EVIDENCE_CHANGE",
+                    "skip_reason": "NEW_EVIDENCE_OUTSIDE_CAMPAIGN_DEPENDENCIES",
+                }
+            )
+            continue
         readiness = campaign_data_readiness(connection, campaign_id)
         if readiness["readiness_status"] != "READY":
             campaigns.append(
@@ -209,7 +261,6 @@ def refresh_approved_campaigns(
                 }
             )
             continue
-        previous = _latest_progress(connection, campaign_id)
         instruments = campaign_instruments(campaign)
         current_evidence_manifest_ids = _current_evidence_manifest_ids(connection, instruments)
         current_market_manifest_ids = _current_market_manifest_ids(connection, instruments)

@@ -54,6 +54,7 @@ def database_process_lock(
 
     lock_path = Path(f"{db_path}.lock")
     lock_path.parent.mkdir(parents=True, exist_ok=True)
+    wait_started = time.monotonic()
     deadline = time.monotonic() + max(0.0, timeout_seconds)
     with lock_path.open("a+", encoding="utf-8") as handle:
         while True:
@@ -68,7 +69,10 @@ def database_process_lock(
                     )
                 time.sleep(min(max(0.01, poll_seconds), remaining))
         try:
-            yield lock_path
+            yield {
+                "lock_path": str(lock_path),
+                "wait_seconds": round(time.monotonic() - wait_started, 6),
+            }
         finally:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 

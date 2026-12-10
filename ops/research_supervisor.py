@@ -6,6 +6,9 @@ import json
 import os
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -138,6 +141,7 @@ DEFAULT_CAMPAIGN_STATUS = ROOT / "data" / "campaign_status.json"
 DEFAULT_AUTONOMY_POLICY = ROOT / "config" / "autonomy_policy.json"
 DEFAULT_BATCH = ROOT / "config" / "batches" / "eur_forward_batch_v1.json"
 DEFAULT_AUTOMATION_STATUS = ROOT / "data" / "automation_status.json"
+DEFAULT_SUPERVISOR_RUNTIME_STATUS = ROOT / "data" / "supervisor_runtime_status.json"
 DEFAULT_PROPOSAL_STATUS = ROOT / "data" / "proposal_status.json"
 DEFAULT_FINANCING_SOURCE_CATALOG = ROOT / "config" / "g10_financing_source_catalog.json"
 DEFAULT_LITERATURE_PANEL_CONTRACT = ROOT / "config" / "g10_literature_panel_contract.json"
@@ -234,6 +238,38 @@ def write_json_atomic(path: Path, payload) -> None:
         handle.write("\n")
         temporary = Path(handle.name)
     temporary.replace(path)
+
+
+@contextmanager
+def record_supervisor_run(command: str):
+    started = time.monotonic()
+    payload = {
+        "schema": "FX_RESEARCH_SUPERVISOR_RUNTIME_V1",
+        "command": command,
+        "started_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "status": "RUNNING",
+        "lock_wait_seconds": None,
+    }
+    try:
+        yield payload
+    except Exception as exc:
+        payload["status"] = "ERROR"
+        payload["error_type"] = type(exc).__name__
+        raise
+    else:
+        payload["status"] = "OK"
+    finally:
+        payload["completed_at_utc"] = datetime.now(timezone.utc).isoformat().replace(
+            "+00:00", "Z"
+        )
+        payload["runtime_seconds"] = round(time.monotonic() - started, 6)
+        try:
+            write_json_atomic(DEFAULT_SUPERVISOR_RUNTIME_STATUS, payload)
+        except OSError as exc:
+            print(
+                f"warning: unable to write supervisor runtime status: {exc}",
+                file=sys.stderr,
+            )
 
 
 def main() -> int:
@@ -542,10 +578,11 @@ def main() -> int:
     process_lock_timeout = float(
         os.getenv("FX_RESEARCH_DB_LOCK_TIMEOUT_SECONDS", "1800")
     )
-    with database_process_lock(
+    with record_supervisor_run(args.command) as run_metrics, database_process_lock(
         args.db,
         timeout_seconds=process_lock_timeout,
-    ), connect(args.db) as connection:
+    ) as lock_metrics, connect(args.db) as connection:
+        run_metrics["lock_wait_seconds"] = lock_metrics["wait_seconds"]
         if args.command == "init-db":
             print_json(status(connection))
         elif args.command == "import-genesis":
@@ -602,12 +639,25 @@ def main() -> int:
             quality = evidence_status(connection)
             threshold_refresh = None
             if connection.execute("SELECT COUNT(*) AS n FROM autonomy_policies").fetchone()["n"]:
-                threshold_refresh = refresh_approved_campaigns(
-                    connection,
-                    args.inbox_dir,
-                    market_inbox=DEFAULT_MARKET_INBOX,
-                    trigger="EVIDENCE_SYNC_THRESHOLD_CHECK",
-                )
+                if result["inserted_count"]:
+                    threshold_refresh = refresh_approved_campaigns(
+                        connection,
+                        args.inbox_dir,
+                        market_inbox=DEFAULT_MARKET_INBOX,
+                        trigger="EVIDENCE_SYNC_THRESHOLD_CHECK",
+                        changed_instruments=result["changed_instruments"],
+                        changed_data_classes=result["changed_data_classes"],
+                    )
+                else:
+                    threshold_refresh = {
+                        "schema": "FX_RESEARCH_AUTOMATED_REFRESH_V1",
+                        "trigger": "EVIDENCE_SYNC_THRESHOLD_CHECK",
+                        "refresh_status": "SKIPPED_NO_NEW_EVIDENCE",
+                        "approved_campaign_count": 0,
+                        "campaigns": [],
+                        "automatic_promotion_allowed": False,
+                        "downstream_authority": "NONE",
+                    }
                 notifications.extend(notify_gate_crossings(connection, threshold_refresh))
             write_json_atomic(DEFAULT_EVIDENCE_SYNC_STATUS, result)
             write_json_atomic(DEFAULT_EVIDENCE_STATUS, quality)
