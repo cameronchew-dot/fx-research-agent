@@ -96,6 +96,7 @@ python3 ops/japan_bank_holiday_extract.py
 python3 ops/research_supervisor.py tokyo-fix-reversal
 python3 ops/research_supervisor.py falling-price-impact-reversal
 python3 ops/research_supervisor.py rising-price-impact-continuation
+python3 ops/research_supervisor.py spot-leads-6e-catchup
 ```
 
 ## Universal family context V2
@@ -256,6 +257,12 @@ It beat the same-entry reversal (`-0.298600R`) and one-hour-delay continuation
 The 54 validation candidates were not scored and 66 confirmation candidates
 remain sealed. See
 `docs/EUR_6E_RISING_PRICE_IMPACT_CONTINUATION_V1_RESULT.md`.
+
+The next frozen lead-lag study tests the causal reverse of the rejected
+futures-leads-spot dislocation: whether a standardized EUR/USD spot impulse
+under thin 6E participation is followed by 6E futures catch-up. The result is
+futures research only and cannot be transferred to OANDA spot execution. See
+`docs/EUR_SPOT_LEADS_6E_CATCHUP_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

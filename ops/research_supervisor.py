@@ -108,6 +108,7 @@ from fx_research_agent.post_news_rates_fx_disagreement import run_study as run_p
 from fx_research_agent.tokyo_fix_reversal import run_study as run_tokyo_fix_reversal  # noqa: E402
 from fx_research_agent.falling_price_impact_reversal import run_study as run_falling_price_impact_reversal  # noqa: E402
 from fx_research_agent.rising_price_impact_continuation import run_study as run_rising_price_impact_continuation  # noqa: E402
+from fx_research_agent.spot_leads_6e_catchup import run_study as run_spot_leads_6e_catchup  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -215,6 +216,8 @@ DEFAULT_FALLING_IMPACT_CONTRACT = ROOT / "config" / "eur_6e_falling_price_impact
 DEFAULT_FALLING_IMPACT_REPORT = ROOT / "data" / "eur_6e_falling_price_impact_reversal_v1.json"
 DEFAULT_RISING_IMPACT_CONTRACT = ROOT / "config" / "eur_6e_rising_price_impact_continuation_v1.json"
 DEFAULT_RISING_IMPACT_REPORT = ROOT / "data" / "eur_6e_rising_price_impact_continuation_v1.json"
+DEFAULT_SPOT_LEADS_6E_CONTRACT = ROOT / "config" / "eur_spot_leads_6e_catchup_v1.json"
+DEFAULT_SPOT_LEADS_6E_REPORT = ROOT / "data" / "eur_spot_leads_6e_catchup_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -504,6 +507,13 @@ def main() -> int:
     rising_impact.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
     rising_impact.add_argument("--output", type=Path, default=DEFAULT_RISING_IMPACT_REPORT)
     rising_impact.add_argument("--no-write", action="store_true")
+    spot_leads_6e = commands.add_parser("spot-leads-6e-catchup")
+    spot_leads_6e.add_argument("--spot-manifest", type=Path, default=DEFAULT_EUR_M15_HISTORICAL_MANIFEST)
+    spot_leads_6e.add_argument("--cme-manifest", type=Path, default=DEFAULT_CME_6E_CONTINUOUS_MANIFEST)
+    spot_leads_6e.add_argument("--contract", type=Path, default=DEFAULT_SPOT_LEADS_6E_CONTRACT)
+    spot_leads_6e.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
+    spot_leads_6e.add_argument("--output", type=Path, default=DEFAULT_SPOT_LEADS_6E_REPORT)
+    spot_leads_6e.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -974,6 +984,16 @@ def main() -> int:
             print_json(report)
         elif args.command == "rising-price-impact-continuation":
             report = run_rising_price_impact_continuation(
+                args.spot_manifest,
+                args.cme_manifest,
+                args.contract,
+                args.tail_policy,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "spot-leads-6e-catchup":
+            report = run_spot_leads_6e_catchup(
                 args.spot_manifest,
                 args.cme_manifest,
                 args.contract,

@@ -1,0 +1,66 @@
+{
+  "schema": "EUR_SPOT_LEADS_6E_CATCHUP_CONTRACT_V1",
+  "study_id": "EUR_SPOT_LEADS_6E_CATCHUP_V1",
+  "frozen_before_outcome_run": true,
+  "tail_policy_id": "UNIVERSAL_TAIL_RISK_GATE_V2",
+  "research_instrument": "6E_CAUSAL_CONTINUOUS",
+  "mechanism": "EURUSD_SPOT_RETURN_IMPULSE_LEADS_LAGGING_6E_FUTURES_UNDER_THIN_FUTURES_PARTICIPATION",
+  "population": {
+    "decision_timeframe": "M15",
+    "development": ["2018-09-20T00:00:00Z", "2023-01-01T00:00:00Z"],
+    "validation": ["2023-01-01T00:00:00Z", "2025-01-01T00:00:00Z"],
+    "sealed_confirmation_start": "2025-01-01T00:00:00Z",
+    "independence": "FIRST_EVENT_THEN_SKIP_PRIMARY_EIGHT_M15_BAR_HORIZON"
+  },
+  "signal": {
+    "return_lookback_m15_bars": 2,
+    "residual_definition": "EURUSD_SPOT_LOG_RETURN_PCT_MINUS_6E_ADJUSTED_LOG_RETURN_PCT",
+    "same_new_york_quarter_hour_baseline_observations": 40,
+    "robust_z_minimum_absolute": 2.5,
+    "absolute_residual_pct_minimum": 0.03,
+    "absolute_spot_return_pct_minimum": 0.02,
+    "spot_return_must_agree_with_residual_direction": true,
+    "minimum_6e_volume_ratio": 0.25,
+    "maximum_6e_volume_ratio": 0.90,
+    "minimum_6e_source_minutes": 10,
+    "roll_session_bars_excluded": true,
+    "positive_residual_direction": "LONG_6E",
+    "negative_residual_direction": "SHORT_6E"
+  },
+  "execution_geometry": {
+    "research_entry": "NEXT_6E_M15_OPEN",
+    "stop": "MAX_SIX_PIPS_OR_PRIOR_COMPLETED_6E_ATR14",
+    "minimum_stop_pips": 6.0,
+    "atr_stop_multiple": 1.0,
+    "target_r": 1.5,
+    "maximum_horizon_m15_bars": 8,
+    "delay_control_bars": 1,
+    "fixed_round_trip_cost_pips": 1.0,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "horizon_exit": "FINAL_M15_CLOSE"
+  },
+  "controls": [
+    "OPPOSITE_6E_DIRECTION_SAME_EVENT_ENTRY_AND_RISK",
+    "ONE_M15_BAR_DELAY_SAME_6E_DIRECTION_AND_RISK"
+  ],
+  "review_gates": {
+    "minimum_development_events": 60,
+    "minimum_validation_events": 60,
+    "minimum_average_net_r": 0.10,
+    "minimum_median_net_r_exclusive": 0.0,
+    "minimum_positive_net_r_rate": 0.45,
+    "minimum_positive_month_rate": 0.55,
+    "minimum_calendar_months_with_events": 24,
+    "maximum_top_five_percent_positive_r_contribution_fraction": 0.50,
+    "minimum_average_net_r_lift_over_each_control": 0.10,
+    "validation_opened_only_after_all_development_gates_pass": true,
+    "confirmation_opened_only_after_all_validation_gates_pass": true
+  },
+  "authority": {
+    "research_only": true,
+    "may_activate_strategy": false,
+    "may_change_lifecycle": false,
+    "may_change_execution": false,
+    "result_may_not_be_transferred_to_oanda_spot_execution": true
+  }
+}
