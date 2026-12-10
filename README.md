@@ -249,6 +249,14 @@ available data do not expose depth or aggressor side, so this remains an
 explicit candle-direction/volume proxy. See
 `docs/EUR_6E_RISING_PRICE_IMPACT_CONTINUATION_V1.md`.
 
+V1 was rejected in development. Its 137 independent events averaged
+`-0.133783R`, had a `-1.119658R` median, and were positive 43.07% of the time.
+It beat the same-entry reversal (`-0.298600R`) and one-hour-delay continuation
+(`-0.261504R`) controls, but relative lift over negative controls is not edge.
+The 54 validation candidates were not scored and 66 confirmation candidates
+remain sealed. See
+`docs/EUR_6E_RISING_PRICE_IMPACT_CONTINUATION_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.

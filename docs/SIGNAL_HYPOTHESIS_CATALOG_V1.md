@@ -25,8 +25,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
    of the already rejected 16:00 London-fix reversal outcome population.
 9. **Falling price impact after repeated directional volume** — V1 rejected
    decisively in development and failed both paired-control comparisons.
-10. **Rising price impact with thin volume continuation** — now implemented as
-    frozen V1 using a conservative 6E candle-direction/volume proxy.
+10. **Rising price impact with thin volume continuation** — V1 rejected with
+    negative absolute expectancy despite beating both negative controls.
 
 ## Intraday institutional-flow ideas
 
@@ -49,7 +49,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | --- | --- | --- | --- |
 | MIC-01 | 6E high-volume/low-range absorption reversal (V1 rejected) | 6E + spot levels | 2–5/week |
 | MIC-02 | Falling price impact after repeated directional volume (V1 rejected) | 6E | 1–3/week |
-| MIC-03 | Rising price impact with thin volume continuation (frozen V1) | 6E | 1–3/week |
+| MIC-03 | Rising price impact with thin volume continuation (V1 rejected) | 6E | 1–3/week |
 | MIC-04 | Spot leads futures, then futures catches up | Synchronized spot/6E | 2–5/week |
 | MIC-05 | Futures leads spot, then spot catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
 | MIC-06 | Temporary normalized spot–futures basis repair | Spot/6E/roll schedule | 1–3/week |

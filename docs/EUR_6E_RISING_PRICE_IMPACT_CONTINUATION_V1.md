@@ -40,3 +40,16 @@ Primary references:
 Development is September 20, 2018 through 2022. Validation is 2023–2024, and
 2025 onward remains sealed. The specification was frozen before outcome
 scoring and has no lifecycle or execution authority.
+
+## Result
+
+V1 was rejected in development. Across 137 independent development events,
+the continuation treatment averaged `-0.133783R`, had a `-1.119658R` median,
+and was positive 43.07% of the time. It outperformed the same-entry reversal
+control (`-0.298600R`) and the one-hour-delayed continuation control
+(`-0.261504R`), but failed absolute expectancy, median, consistency, and tail
+gates.
+
+The 54 validation candidates were not scored, and the 66 confirmation
+candidates remain sealed. Relative lift over negative controls is not trading
+edge. See `docs/EUR_6E_RISING_PRICE_IMPACT_CONTINUATION_V1_RESULT.md`.
