@@ -233,6 +233,14 @@ volume unit predict EUR/USD reversal. Candle direction is explicitly a proxy,
 not aggressor-side order flow or CVD. See
 `docs/EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_V1.md`.
 
+V1 was rejected in development. Its 668 independent events averaged
+`-0.239219R`, had a `-1.110162R` median, and were positive 39.52% of the time.
+The same-entry continuation control averaged `-0.179497R`, and delaying the
+reversal one hour averaged `-0.134818R`; both were better than the treatment.
+The 325 validation candidates were not scored and 290 confirmation candidates
+remain sealed. See
+`docs/EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.

@@ -34,3 +34,17 @@ imbalance, delta, or CVD.
 Development is September 20, 2018 through 2022. Validation is 2023–2024, and
 2025 onward remains sealed. The specification was frozen before outcome
 scoring and has no lifecycle or execution authority.
+
+## Result
+
+V1 was rejected in development. Across 668 independent development events,
+the reversal treatment averaged `-0.239219R`, had a `-1.110162R` median, and
+was positive 39.52% of the time. The continuation control averaged
+`-0.179497R`, while waiting one hour before taking the reversal improved the
+average to `-0.134818R`. The treatment therefore failed absolute expectancy,
+median, consistency, tail, and both paired-control gates.
+
+The 325 validation candidates were not scored, and the 290 confirmation
+candidates remain sealed. This rejection applies to the exact frozen proxy;
+it does not establish that true aggressor-side order flow or CVD lacks value.
+See `docs/EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_V1_RESULT.md`.
