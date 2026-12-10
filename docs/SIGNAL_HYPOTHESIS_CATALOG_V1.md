@@ -27,8 +27,8 @@ review. Similar variants must be grouped into one multiple-comparison family.
    decisively in development and failed both paired-control comparisons.
 10. **Rising price impact with thin volume continuation** — V1 rejected with
     negative absolute expectancy despite beating both negative controls.
-11. **Spot leads futures, then futures catches up** — now implemented as a
-    frozen futures-only V1; no OANDA spot authority can follow from it.
+11. **Spot leads futures, then futures catches up** — futures-only V1 rejected
+    as extremely sparse, negative, and inferior to both paired controls.
 
 ## Intraday institutional-flow ideas
 
@@ -52,7 +52,7 @@ review. Similar variants must be grouped into one multiple-comparison family.
 | MIC-01 | 6E high-volume/low-range absorption reversal (V1 rejected) | 6E + spot levels | 2–5/week |
 | MIC-02 | Falling price impact after repeated directional volume (V1 rejected) | 6E | 1–3/week |
 | MIC-03 | Rising price impact with thin volume continuation (V1 rejected) | 6E | 1–3/week |
-| MIC-04 | Spot leads futures, then futures catches up (frozen futures-only V1) | Synchronized spot/6E | 2–5/week |
+| MIC-04 | Spot leads futures, then futures catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
 | MIC-05 | Futures leads spot, then spot catches up (V1 rejected) | Synchronized spot/6E | 2–5/week |
 | MIC-06 | Temporary normalized spot–futures basis repair | Spot/6E/roll schedule | 1–3/week |
 | MIC-07 | Cross-venue direction disagreement reversal | Spot/6E | 1–3/week |

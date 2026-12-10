@@ -43,3 +43,15 @@ Primary references:
 Development is September 20, 2018 through 2022. Validation is 2023–2024, and
 2025 onward remains sealed. This is a futures research result, not an OANDA
 spot strategy, and it has no lifecycle or execution authority.
+
+## Result
+
+V1 was rejected in development. Only eight independent events qualified, all
+in three development months. The 6E continuation treatment averaged
+`-0.281073R`, had a `-1.039549R` median, and was positive 37.50% of the time.
+The same-entry opposite control averaged `-0.198637R`, while delaying the
+catch-up entry one M15 bar improved the average to `-0.040023R`.
+
+No validation or confirmation candidates existed. The mechanism therefore
+failed frequency, absolute expectancy, consistency, and both paired-control
+comparisons. See `docs/EUR_SPOT_LEADS_6E_CATCHUP_V1_RESULT.md`.

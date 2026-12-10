@@ -264,6 +264,12 @@ under thin 6E participation is followed by 6E futures catch-up. The result is
 futures research only and cannot be transferred to OANDA spot execution. See
 `docs/EUR_SPOT_LEADS_6E_CATCHUP_V1.md`.
 
+V1 was rejected in development. Only eight independent events qualified; they
+averaged `-0.281073R`, had a `-1.039549R` median, and were positive 37.50% of
+the time. The opposite control averaged `-0.198637R`, while a one-M15 delay
+improved to `-0.040023R`. There were no validation or confirmation candidates.
+See `docs/EUR_SPOT_LEADS_6E_CATCHUP_V1_RESULT.md`.
+
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,
 experiments, or trading signals.
