@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 data/*.sqlite3
 data/*.sqlite3-*
+data/*.sqlite3.lock
 data/*.json
 data/*.log
 data/backups/
