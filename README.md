@@ -95,6 +95,7 @@ python3 ops/research_supervisor.py post-news-rates-fx-disagreement
 python3 ops/japan_bank_holiday_extract.py
 python3 ops/research_supervisor.py tokyo-fix-reversal
 python3 ops/research_supervisor.py falling-price-impact-reversal
+python3 ops/research_supervisor.py rising-price-impact-continuation
 ```
 
 ## Universal family context V2
@@ -240,6 +241,13 @@ reversal one hour averaged `-0.134818R`; both were better than the treatment.
 The 325 validation candidates were not scored and 290 confirmation candidates
 remain sealed. See
 `docs/EUR_6E_FALLING_PRICE_IMPACT_REVERSAL_V1_RESULT.md`.
+
+The next frozen microstructure study tests the complementary continuation
+question: whether same-direction 6E movement with strictly rising body-per-
+volume impact under thin participation predicts EUR/USD continuation. The
+available data do not expose depth or aggressor side, so this remains an
+explicit candle-direction/volume proxy. See
+`docs/EUR_6E_RISING_PRICE_IMPACT_CONTINUATION_V1.md`.
 
 New ideas are captured without consuming campaign slots in
 `docs/SIGNAL_HYPOTHESIS_CATALOG_V1.md`. Catalog entries are not approvals,

@@ -107,6 +107,7 @@ from fx_research_agent.ecb_fix_inventory_reversal import run_study as run_ecb_fi
 from fx_research_agent.post_news_rates_fx_disagreement import run_study as run_post_news_rates_fx_disagreement  # noqa: E402
 from fx_research_agent.tokyo_fix_reversal import run_study as run_tokyo_fix_reversal  # noqa: E402
 from fx_research_agent.falling_price_impact_reversal import run_study as run_falling_price_impact_reversal  # noqa: E402
+from fx_research_agent.rising_price_impact_continuation import run_study as run_rising_price_impact_continuation  # noqa: E402
 
 
 DEFAULT_DB = ROOT / "data" / "fx_research_agent.sqlite3"
@@ -212,6 +213,8 @@ DEFAULT_TOKYO_FIX_REPORT = ROOT / "data" / "usdjpy_tokyo_fix_reversal_v1.json"
 DEFAULT_EUR_M15_HISTORICAL_MANIFEST = EUR_BOT_ROOT / "exports" / "fx_research" / "EUR_USD_HISTORICAL_CANDLES_20261002T204500_5a7afd586133.manifest.json"
 DEFAULT_FALLING_IMPACT_CONTRACT = ROOT / "config" / "eur_6e_falling_price_impact_reversal_v1.json"
 DEFAULT_FALLING_IMPACT_REPORT = ROOT / "data" / "eur_6e_falling_price_impact_reversal_v1.json"
+DEFAULT_RISING_IMPACT_CONTRACT = ROOT / "config" / "eur_6e_rising_price_impact_continuation_v1.json"
+DEFAULT_RISING_IMPACT_REPORT = ROOT / "data" / "eur_6e_rising_price_impact_continuation_v1.json"
 SOURCE_REPO = "https://github.com/cameronchew-dot/eur-usd-agent.git"
 SOURCE_COMMIT = "e168603"
 SOURCE_PATH = "config/research_hypothesis_registry.json"
@@ -494,6 +497,13 @@ def main() -> int:
     falling_impact.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
     falling_impact.add_argument("--output", type=Path, default=DEFAULT_FALLING_IMPACT_REPORT)
     falling_impact.add_argument("--no-write", action="store_true")
+    rising_impact = commands.add_parser("rising-price-impact-continuation")
+    rising_impact.add_argument("--spot-manifest", type=Path, default=DEFAULT_EUR_M15_HISTORICAL_MANIFEST)
+    rising_impact.add_argument("--cme-manifest", type=Path, default=DEFAULT_CME_6E_CONTINUOUS_MANIFEST)
+    rising_impact.add_argument("--contract", type=Path, default=DEFAULT_RISING_IMPACT_CONTRACT)
+    rising_impact.add_argument("--tail-policy", type=Path, default=DEFAULT_TAIL_RISK_V2_POLICY)
+    rising_impact.add_argument("--output", type=Path, default=DEFAULT_RISING_IMPACT_REPORT)
+    rising_impact.add_argument("--no-write", action="store_true")
     regime_enrichment = commands.add_parser("signal-regime-enrichment")
     regime_enrichment.add_argument(
         "--evidence-inbox", type=Path, default=DEFAULT_EVIDENCE_INBOX
@@ -954,6 +964,16 @@ def main() -> int:
             print_json(report)
         elif args.command == "falling-price-impact-reversal":
             report = run_falling_price_impact_reversal(
+                args.spot_manifest,
+                args.cme_manifest,
+                args.contract,
+                args.tail_policy,
+            )
+            if not args.no_write:
+                write_json_atomic(args.output, report)
+            print_json(report)
+        elif args.command == "rising-price-impact-continuation":
+            report = run_rising_price_impact_continuation(
                 args.spot_manifest,
                 args.cme_manifest,
                 args.contract,
