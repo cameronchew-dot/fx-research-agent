@@ -23,10 +23,12 @@ from .campaign_reviews import latest_campaign_review
 SPREAD_NORMALIZATION_SOURCE = "SEALED_SPREAD_NORMALIZATION_FORWARD_V1"
 EUR_CROSS_BREADTH_SOURCE = "SEALED_EUR_CROSS_BREADTH_FORWARD_V1"
 USD_MAJOR_BREADTH_SOURCE = "SEALED_USD_MAJOR_BREADTH_FORWARD_V1"
+EUR_IDIOSYNCRATIC_RESIDUAL_SOURCE = "SEALED_EUR_IDIOSYNCRATIC_RESIDUAL_FORWARD_V1"
 MARKET_MECHANISM_SOURCES = {
     SPREAD_NORMALIZATION_SOURCE,
     EUR_CROSS_BREADTH_SOURCE,
     USD_MAJOR_BREADTH_SOURCE,
+    EUR_IDIOSYNCRATIC_RESIDUAL_SOURCE,
 }
 
 
@@ -256,9 +258,16 @@ def evaluate_breadth(
     instruments = [str(value) for value in campaign["instruments"]]
     aligned = _aligned_rows(markets, instruments, evaluated_at_utc)
     specification = campaign["exact_specification"]
-    return_bars = int(specification["breadth"]["return_lookback_m15_bars"])
-    baseline_bars = int(specification["breadth"]["trailing_scale_observations"])
-    lag_fraction = float(specification["breadth"]["eurusd_lag_scale_fraction"])
+    if source == EUR_IDIOSYNCRATIC_RESIDUAL_SOURCE:
+        signal_specification = specification["residual"]
+        return_bars = int(signal_specification["return_lookback_m15_bars"])
+        baseline_bars = int(signal_specification["trailing_regression_observations"])
+        lag_fraction = 0.0
+    else:
+        signal_specification = specification["breadth"]
+        return_bars = int(signal_specification["return_lookback_m15_bars"])
+        baseline_bars = int(signal_specification["trailing_scale_observations"])
+        lag_fraction = float(signal_specification["eurusd_lag_scale_fraction"])
     eur_market = markets["EUR_USD"]
     eur_candles = _ordered_candles(eur_market["candles"], evaluated_at_utc)
     eur_index = {str(row["candle_time_utc"]): index for index, row in enumerate(eur_candles)}
@@ -334,6 +343,50 @@ def evaluate_breadth(
                     transformed[value] > scales[value] if strong else transformed[value] < -scales[value]
                     for value in ex_eur
                 ) if strong or weak else 0,
+            }
+        elif source == EUR_IDIOSYNCRATIC_RESIDUAL_SOURCE:
+            factor_history = [
+                statistics.mean(
+                    (-value["GBP_USD"], -value["AUD_USD"], value["USD_JPY"])
+                )
+                for value in history
+            ]
+            eur_history = [-value["EUR_USD"] for value in history]
+            factor_mean = statistics.mean(factor_history)
+            eur_mean = statistics.mean(eur_history)
+            variance = sum((value - factor_mean) ** 2 for value in factor_history)
+            if variance <= 0:
+                return_history.append(current)
+                previous_signal = None
+                continue
+            beta = sum(
+                (factor - factor_mean) * (eur - eur_mean)
+                for factor, eur in zip(factor_history, eur_history)
+            ) / variance
+            intercept = eur_mean - beta * factor_mean
+            residual_history = [
+                eur - (intercept + beta * factor)
+                for factor, eur in zip(factor_history, eur_history)
+            ]
+            residual_scale = statistics.median(abs(value) for value in residual_history)
+            current_factor = statistics.mean(
+                (-current["GBP_USD"], -current["AUD_USD"], current["USD_JPY"])
+            )
+            current_residual = -current["EUR_USD"] - (
+                intercept + beta * current_factor
+            )
+            threshold = float(
+                signal_specification["minimum_absolute_residual_mad_multiple"]
+            ) * residual_scale
+            if residual_scale > 0 and current_residual >= threshold:
+                signal = "LONG"
+            elif residual_scale > 0 and current_residual <= -threshold:
+                signal = "SHORT"
+            diagnostics = {
+                "usd_factor_return": round(current_factor, 8),
+                "eur_usd_direction_residual": round(current_residual, 8),
+                "residual_scale": round(residual_scale, 8),
+                "rolling_beta": round(beta, 6),
             }
         else:
             raise ValueError(f"unsupported breadth source: {source}")

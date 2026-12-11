@@ -1,0 +1,22 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_MACRO_SHOCK_ASSIMILATION_V1",
+  "hypothesis_id": "HYP_EUR_MACRO_SHOCK_ASSIMILATION_V1",
+  "created_at_utc": "2026-12-11T06:51:13Z",
+  "state": "DRAFT",
+  "title": "EUR/USD macro-shock assimilation speed",
+  "instrument": "EUR_USD",
+  "mechanism_class": "MACRO_SURPRISE_RATE_FX_ASSIMILATION",
+  "research_question": "After a standardized high-impact US or euro-area surprise, does an aligned rates reaction with muted initial EUR/USD movement predict delayed FX drift?",
+  "null_hypothesis": "The locked underreaction continuation has non-positive expectancy or no paired lift.",
+  "required_data_classes": ["COMPLETED_CANDLES", "SPREAD_SAMPLES", "MACRO_CONSENSUS_SURPRISES", "SHORT_RATE_REACTION"],
+  "population": {"source": "SEALED_MACRO_SHOCK_ASSIMILATION_RESEARCH_V1", "eligible_events": ["US_CPI", "US_NFP", "FOMC_RATE_DECISION", "ECB_RATE_DECISION", "EURO_AREA_FLASH_HICP"], "timeframe": "M15", "instrument_pip_size": 0.0001},
+  "independence_unit": {"unit": "ONE_ROUTE_PER_SCHEDULED_RELEASE_WITH_NON_OVERLAPPING_HORIZON", "overlapping_horizons_allowed": false},
+  "exact_specification": {"frozen_at_utc": "2026-12-11T06:51:13Z", "surprise": "SIGNED_ACTUAL_MINUS_TIMESTAMPED_CONSENSUS_STANDARDIZED_BY_TRAILING_24_RELEASE_ABSOLUTE_SURPRISE", "minimum_absolute_standardized_surprise": 1.0, "rates_confirmation": "FIVE_MINUTE_SIGNED_FRONT_END_RATE_MOVE_ALIGNED_WITH_SURPRISE_AND_AT_LEAST_ITS_TRAILING_EVENT_MEDIAN_ABSOLUTE_MOVE", "fx_underreaction": "ABSOLUTE_FIRST_FIFTEEN_MINUTE_EUR_USD_MOVE_NO_MORE_THAN_0_50_X_EVENT_TYPE_TRAILING_MEDIAN_ABSOLUTE_MOVE", "direction": "CONTINUE_RATES_IMPLIED_EUR_USD_DIRECTION", "entry": "NEXT_M15_OPEN_AFTER_FIRST_COMPLETED_POST_RELEASE_BAR", "stop": "MAX_ATR14_OR_5_PIPS", "target_r": 1.5, "maximum_horizon_m15_bars": 8, "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"},
+  "controls": [{"control_id": "OPPOSITE_DIRECTION_SAME_EVENT", "definition": "Trade opposite the rates-implied direction at the same entry."}, {"control_id": "NO_RATES_CONFIRMATION", "definition": "Apply the same surprise and FX-underreaction thresholds without requiring aligned rates."}],
+  "metrics": {"primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_CONTROLS", "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "DISTINCT_RELEASE_COUNT"]},
+  "review_gates": {"minimum_resolved_independent_treatment_episodes": 40, "minimum_distinct_release_dates": 30, "treatment_average_net_r_must_be_positive": true, "lift_over_each_control_must_be_positive": true, "review_is_not_promotion": true},
+  "multiple_comparisons_policy": {"primary_hypothesis_count": 1, "parameter_sweeps_allowed": false, "event_type_breakdowns": "DESCRIPTIVE_ONLY"},
+  "stopping_rules": {"no_early_success_declaration": true, "timestamped_consensus_required": true, "no_calendar_actual_only_proxy": true, "missing_rates_data_blocks_evaluation": true},
+  "authority": {"automatic_approval": false, "automatic_execution": false, "downstream_activation": false, "order_authority": false}
+}

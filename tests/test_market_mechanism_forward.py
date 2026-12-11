@@ -1,4 +1,5 @@
 import json
+import math
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -130,6 +131,54 @@ class MarketMechanismForwardTests(unittest.TestCase):
         )
         self.assertEqual(result["summaries"]["TREATMENT"]["priced_episode_count"], 1)
         self.assertEqual(result["records"]["TREATMENT"][0]["direction"], "SHORT")
+
+    def test_eur_idiosyncratic_residual_fades_only_after_approval(self):
+        count = 100
+        prices = {
+            "EUR_USD": [1.1000],
+            "GBP_USD": [1.2500],
+            "AUD_USD": [0.6600],
+            "USD_JPY": [145.0000],
+        }
+        for index in range(1, count):
+            factor = (0.00012 if index % 4 in (0, 1) else -0.00009) + (index % 7) * 0.000002
+            residual = 0.00001 if index % 2 else -0.00001
+            eur_usd_return = -(factor + residual)
+            if index == 65:
+                eur_usd_return -= 0.004
+            prices["GBP_USD"].append(prices["GBP_USD"][-1] * math.exp(-factor))
+            prices["AUD_USD"].append(prices["AUD_USD"][-1] * math.exp(-factor * 0.95))
+            prices["USD_JPY"].append(prices["USD_JPY"][-1] * math.exp(factor * 1.05))
+            prices["EUR_USD"].append(prices["EUR_USD"][-1] * math.exp(eur_usd_return))
+        for index in range(66, count):
+            if index < 72:
+                prices["EUR_USD"][index] *= 1.0015
+        campaign = self.campaign("eur_idiosyncratic_residual_reversion_v1.json")
+        campaign["exact_specification"]["residual"]["trailing_regression_observations"] = 32
+        result = evaluate_breadth(
+            {
+                instrument: {
+                    "candles": candle_rows(values, instrument, self.start),
+                    "spreads": spread_rows(count, self.start) if instrument == "EUR_USD" else [],
+                }
+                for instrument, values in prices.items()
+            },
+            campaign,
+            approval_time_utc=iso(self.start + timedelta(minutes=15 * 55)),
+            evaluated_at_utc=iso(self.start + timedelta(minutes=15 * 99)),
+        )
+        self.assertGreaterEqual(result["summaries"]["TREATMENT"]["priced_episode_count"], 1)
+        event = next(
+            value
+            for value in result["records"]["TREATMENT"]
+            if value["direction"] == "LONG"
+        )
+        self.assertGreater(
+            datetime.fromisoformat(event["decision_time_utc"].replace("Z", "+00:00")),
+            self.start + timedelta(minutes=15 * 55),
+        )
+        self.assertIn("rolling_beta", event)
+        self.assertIn("eur_usd_direction_residual", event)
 
 
 if __name__ == "__main__":

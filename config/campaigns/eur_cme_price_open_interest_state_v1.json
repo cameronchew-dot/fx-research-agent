@@ -1,0 +1,22 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_CME_PRICE_OPEN_INTEREST_STATE_V1",
+  "hypothesis_id": "HYP_EUR_CME_PRICE_OPEN_INTEREST_STATE_V1",
+  "created_at_utc": "2026-12-11T06:51:13Z",
+  "state": "DRAFT",
+  "title": "6E price and open-interest state transition",
+  "instrument": "6E",
+  "mechanism_class": "PRICE_OPEN_INTEREST_POSITION_BUILD_STATE",
+  "research_question": "Do large 6E price moves accompanied by position building continue, while moves accompanied by open-interest contraction revert, over the next three CME sessions?",
+  "null_hypothesis": "The locked price/open-interest state mapping has non-positive expectancy or no paired lift.",
+  "required_data_classes": ["CME_FX_CONTINUOUS_BARS", "CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE"],
+  "population": {"source": "SEALED_CME_PRICE_OPEN_INTEREST_STATE_RESEARCH_V1", "development_start_utc": "2018-01-01T00:00:00Z", "sealed_confirmation_start_utc": "2023-01-01T00:00:00Z", "sealed_confirmation_end_utc": "2026-11-06T00:00:00Z"},
+  "independence_unit": {"unit": "FIRST_SIGNAL_PER_CME_SESSION_WITH_THREE_SESSION_NON_OVERLAP", "overlapping_horizons_allowed": false},
+  "exact_specification": {"frozen_at_utc": "2026-12-11T06:51:13Z", "decision_information": "PRICE_AND_SELECTED_CONTRACT_OPEN_INTEREST_AVAILABLE_BEFORE_NEXT_SESSION_OPEN", "price_move_threshold": "ABSOLUTE_SESSION_RETURN_AT_LEAST_0_50_X_PRIOR_ATR20", "open_interest_threshold": "ABSOLUTE_CHANGE_AT_LEAST_0_50_X_TRAILING_60_SESSION_MEDIAN_ABSOLUTE_CHANGE", "state_mapping": {"PRICE_UP_OI_UP": "LONG", "PRICE_DOWN_OI_UP": "SHORT", "PRICE_UP_OI_DOWN": "SHORT", "PRICE_DOWN_OI_DOWN": "LONG"}, "entry": "NEXT_CME_SESSION_OPEN", "stop": "PRIOR_ATR20", "target_r": 1.5, "maximum_horizon_sessions": 3, "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"},
+  "controls": [{"control_id": "OPPOSITE_DIRECTION_SAME_EVENT", "definition": "Reverse the state-mapped direction at the identical next-session entry."}, {"control_id": "PRICE_ONLY_CONTINUATION", "definition": "Ignore open-interest sign and trade only in the prior price-move direction."}],
+  "metrics": {"primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_CONTROLS", "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "CALENDAR_MONTH_COUNT", "WORST_MONTH_AVERAGE_NET_R"]},
+  "review_gates": {"minimum_resolved_independent_treatment_episodes": 60, "minimum_calendar_months": 24, "treatment_average_net_r_must_be_positive": true, "lift_over_each_control_must_be_positive": true, "review_is_not_promotion": true},
+  "multiple_comparisons_policy": {"primary_hypothesis_count": 1, "parameter_sweeps_allowed": false, "quadrant_breakdowns": "DESCRIPTIVE_ONLY"},
+  "stopping_rules": {"no_early_success_declaration": true, "no_post_result_threshold_changes": true, "causal_open_interest_derivation_required": true},
+  "authority": {"automatic_approval": false, "automatic_execution": false, "downstream_activation": false, "order_authority": false}
+}

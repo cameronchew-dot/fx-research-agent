@@ -1,0 +1,22 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_IMM_ROLL_SPOT_BASIS_V1",
+  "hypothesis_id": "HYP_EUR_IMM_ROLL_SPOT_BASIS_V1",
+  "created_at_utc": "2026-12-11T06:51:13Z",
+  "state": "DRAFT",
+  "title": "6E IMM-roll spot-basis normalization",
+  "instrument": "6E",
+  "mechanism_class": "IMM_ROLL_SPOT_FUTURES_BASIS_NORMALIZATION",
+  "research_question": "Do unusually large, causally observed EUR/USD spot-versus-6E basis deviations around contract migration normalize after the roll?",
+  "null_hypothesis": "The locked post-roll basis-normalization trade has non-positive expectancy or no paired lift.",
+  "required_data_classes": ["CME_FX_ROLL_SCHEDULE", "CME_SPOT_BASIS"],
+  "population": {"source": "SEALED_CME_IMM_ROLL_SPOT_BASIS_RESEARCH_V1", "development_start_utc": "2018-01-01T00:00:00Z", "sealed_confirmation_start_utc": "2023-01-01T00:00:00Z", "sealed_confirmation_end_utc": "2026-11-06T00:00:00Z"},
+  "independence_unit": {"unit": "ONE_EVENT_PER_CAUSAL_ROLL_SESSION", "overlapping_horizons_allowed": false},
+  "exact_specification": {"frozen_at_utc": "2026-12-11T06:51:13Z", "basis": "LOG_CAUSAL_SELECTED_6E_PRICE_MINUS_LOG_SYNCHRONIZED_EXECUTABLE_EUR_USD_MID", "decision": "FIRST_COMPLETED_M15_BAR_AFTER_CAUSAL_SELECTED_CONTRACT_CHANGES", "minimum_absolute_basis_zscore": 1.5, "basis_baseline": "TRAILING_60_NON_ROLL_CME_SESSIONS", "direction": "FADE_BASIS_TOWARD_ZERO", "entry": "NEXT_EUR_USD_M15_OPEN", "stop": "MAX_ATR14_OR_5_PIPS", "target_r": 1.5, "maximum_horizon_m15_bars": 32, "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"},
+  "controls": [{"control_id": "OPPOSITE_DIRECTION_SAME_EVENT", "definition": "Trade away from zero basis at the same entry."}, {"control_id": "MATCHED_NON_ROLL_SESSION", "definition": "Apply the same basis-z-score rule to the nearest prior non-roll session matched by hour."}],
+  "metrics": {"primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_CONTROLS", "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "ROLL_EVENT_COUNT"]},
+  "review_gates": {"minimum_resolved_independent_treatment_episodes": 30, "minimum_distinct_roll_quarters": 12, "treatment_average_net_r_must_be_positive": true, "lift_over_each_control_must_be_positive": true, "review_is_not_promotion": true},
+  "multiple_comparisons_policy": {"primary_hypothesis_count": 1, "parameter_sweeps_allowed": false},
+  "stopping_rules": {"no_early_success_declaration": true, "no_proxy_basis_substitution": true, "missing_synchronized_spot_basis_blocks_evaluation": true},
+  "authority": {"automatic_approval": false, "automatic_execution": false, "downstream_activation": false, "order_authority": false}
+}

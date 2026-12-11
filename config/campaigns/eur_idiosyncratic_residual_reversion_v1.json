@@ -1,0 +1,23 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_IDIOSYNCRATIC_RESIDUAL_REVERSION_V1",
+  "hypothesis_id": "HYP_EUR_IDIOSYNCRATIC_RESIDUAL_REVERSION_V1",
+  "created_at_utc": "2026-12-11T06:51:13Z",
+  "state": "DRAFT",
+  "title": "EUR/USD idiosyncratic residual reversion",
+  "instrument": "EUR_USD",
+  "instruments": ["EUR_USD", "GBP_USD", "AUD_USD", "USD_JPY"],
+  "mechanism_class": "EUR_IDIOSYNCRATIC_USD_FACTOR_RESIDUAL_REVERSION",
+  "research_question": "Does an extreme EUR/USD return residual after removing the contemporaneous ex-EUR USD-major factor mean-revert after costs?",
+  "null_hypothesis": "The locked EUR residual fade has non-positive expectancy or fails to beat paired controls.",
+  "required_data_classes": ["COMPLETED_CANDLES", "SPREAD_SAMPLES"],
+  "population": {"source": "SEALED_EUR_IDIOSYNCRATIC_RESIDUAL_FORWARD_V1", "timeframe": "M15", "instrument_pip_size": 0.0001},
+  "independence_unit": {"unit": "FIRST_RESIDUAL_THRESHOLD_CROSSING_PER_NON_OVERLAPPING_FIXED_HORIZON", "multiple_controls_count_once": true},
+  "exact_specification": {"frozen_at_utc": "2026-12-11T06:51:13Z", "residual": {"return_lookback_m15_bars": 4, "trailing_regression_observations": 384, "usd_factor": "EQUAL_WEIGHT_MEAN_OF_NEGATED_GBP_USD_NEGATED_AUD_USD_AND_USD_JPY_LOG_RETURNS", "regression": "ROLLING_OLS_WITH_INTERCEPT_EUR_USD_USD_DIRECTION_RETURN_ON_USD_FACTOR", "minimum_absolute_residual_mad_multiple": 2.0, "direction": "FADE_RESIDUAL_TOWARD_FACTOR_PREDICTION"}, "entry": "NEXT_M15_OPEN_AFTER_COMPLETED_RESIDUAL_SIGNAL", "stop": "MAX_ATR14_OR_3_PIPS", "minimum_stop_pips": 3.0, "target_r": 1.5, "maximum_horizon_m15_bars": 16, "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE", "preapproval_events_excluded": true},
+  "controls": [{"control_id": "OPPOSITE_DIRECTION_SAME_EVENT", "definition": "Trade in the direction of the residual at the identical entry and geometry."}, {"control_id": "ONE_BAR_DELAY_SAME_DIRECTION", "definition": "Fade the residual one completed M15 bar later with identical geometry."}],
+  "metrics": {"primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_PAIRED_CONTROLS", "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "SAMPLE_COUNT"], "outcome_types_pooled": false},
+  "review_gates": {"minimum_resolved_independent_treatment_episodes": 30, "treatment_average_net_r_must_be_positive": true, "treatment_median_net_r_must_be_nonnegative": true, "lift_over_each_control_must_be_positive": true, "review_is_not_promotion": true},
+  "multiple_comparisons_policy": {"confirmatory_slice_count": 1, "parameter_sweeps_allowed": false, "other_breakdowns": "DESCRIPTIVE_ONLY"},
+  "stopping_rules": {"no_early_success_declaration": true, "no_early_parameter_retuning": true, "review_only_after_declared_sample_gate": true},
+  "authority": {"automatic_approval": false, "automatic_execution": false, "downstream_activation": false, "order_authority": false}
+}

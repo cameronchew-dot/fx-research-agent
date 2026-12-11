@@ -1,0 +1,22 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_CME_VOLUME_NODE_MIGRATION_V1",
+  "hypothesis_id": "HYP_EUR_CME_VOLUME_NODE_MIGRATION_V1",
+  "created_at_utc": "2026-12-11T06:51:13Z",
+  "state": "DRAFT",
+  "title": "6E trade-at-price volume-node migration",
+  "instrument": "6E",
+  "mechanism_class": "CENTRALIZED_VOLUME_PROFILE_NODE_MIGRATION",
+  "research_question": "Does accepted migration of the prior 6E session's trade-at-price point of control predict continuation, while rejection predicts reversion, after costs?",
+  "null_hypothesis": "The locked node-migration route has non-positive net expectancy or fails to beat paired controls.",
+  "required_data_classes": ["CME_FX_CONTINUOUS_BARS", "CME_FX_TRADE_AT_PRICE_PROFILE"],
+  "population": {"source": "SEALED_CME_TRADE_AT_PRICE_VOLUME_PROFILE_RESEARCH_V1", "development_start_utc": "2018-01-01T00:00:00Z", "sealed_confirmation_start_utc": "2023-01-01T00:00:00Z", "sealed_confirmation_end_utc": "2026-11-06T00:00:00Z"},
+  "independence_unit": {"unit": "FIRST_QUALIFYING_NODE_MIGRATION_PER_CME_SESSION", "overlapping_horizons_allowed": false},
+  "exact_specification": {"frozen_at_utc": "2026-12-11T06:51:13Z", "profile_source": "ACTUAL_6E_TRADE_AT_PRICE_NOT_BAR_VOLUME_PROXY", "session_boundary": "17:00_AMERICA_CHICAGO", "price_bin_ticks": 4, "value_area_fraction": 0.70, "minimum_poc_migration_ticks": 8, "acceptance": "TWO_COMPLETED_M15_CLOSES_BEYOND_PRIOR_VALUE_AREA_IN_MIGRATION_DIRECTION", "rejection": "FIRST_COMPLETED_M15_CLOSE_BACK_THROUGH_PRIOR_POC_AFTER_TESTING_MIGRATED_POC", "entry": "NEXT_M15_OPEN", "stop": "MAX_ATR14_OR_12_TICKS", "target_r": 1.5, "maximum_horizon_m15_bars": 16, "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"},
+  "controls": [{"control_id": "OPPOSITE_DIRECTION_SAME_EVENT", "definition": "Reverse the locked acceptance or rejection direction at the same entry."}, {"control_id": "ONE_HOUR_DELAY_SAME_DIRECTION", "definition": "Enter four completed M15 bars later in the same direction with identical geometry."}],
+  "metrics": {"primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_CONTROLS", "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "CALENDAR_MONTH_COUNT", "MAXIMUM_DRAWDOWN_R"]},
+  "review_gates": {"minimum_resolved_independent_treatment_episodes": 60, "minimum_calendar_months": 18, "treatment_average_net_r_must_be_positive": true, "lift_over_each_control_must_be_positive": true, "review_is_not_promotion": true},
+  "multiple_comparisons_policy": {"primary_hypothesis_count": 1, "parameter_sweeps_allowed": false, "other_breakdowns": "DESCRIPTIVE_ONLY"},
+  "stopping_rules": {"no_early_success_declaration": true, "no_post_result_geometry_changes": true, "missing_trade_at_price_data_blocks_evaluation": true},
+  "authority": {"automatic_approval": false, "automatic_execution": false, "downstream_activation": false, "order_authority": false}
+}

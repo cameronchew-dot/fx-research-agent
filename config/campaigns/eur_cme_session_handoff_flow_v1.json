@@ -1,0 +1,22 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_CME_SESSION_HANDOFF_FLOW_V1",
+  "hypothesis_id": "HYP_EUR_CME_SESSION_HANDOFF_FLOW_V1",
+  "created_at_utc": "2026-12-11T06:51:13Z",
+  "state": "DRAFT",
+  "title": "6E London-to-New-York order-flow persistence",
+  "instrument": "6E",
+  "mechanism_class": "SESSION_HANDOFF_AGGRESSOR_FLOW_PERSISTENCE",
+  "research_question": "Does strong signed 6E aggressor flow from late London persist through the New York handoff when price impact remains efficient?",
+  "null_hypothesis": "The locked handoff-flow continuation has non-positive expectancy or no paired lift.",
+  "required_data_classes": ["CME_FX_CONTINUOUS_BARS", "CME_FX_AGGRESSOR_IMBALANCE"],
+  "population": {"source": "SEALED_CME_SESSION_HANDOFF_FLOW_RESEARCH_V1", "development_start_utc": "2018-01-01T00:00:00Z", "sealed_confirmation_start_utc": "2023-01-01T00:00:00Z", "sealed_confirmation_end_utc": "2026-11-06T00:00:00Z"},
+  "independence_unit": {"unit": "ONE_LONDON_NEW_YORK_HANDOFF_PER_TRADING_DAY", "overlapping_horizons_allowed": false},
+  "exact_specification": {"frozen_at_utc": "2026-12-11T06:51:13Z", "flow_source": "PROVIDER_SUPPLIED_OR_BID_ASK_CLASSIFIED_6E_AGGRESSOR_VOLUME_NOT_CANDLE_SIGN_PROXY", "measurement_window": "11:30_TO_13:00_EUROPE_LONDON", "confirmation_window": "08:00_TO_08:30_AMERICA_NEW_YORK", "minimum_signed_flow_fraction": 0.20, "minimum_price_efficiency": 0.40, "confirmation": "HANDOFF_SIGNED_FLOW_HAS_SAME_SIGN_AND_ABSOLUTE_FRACTION_AT_LEAST_0_10", "direction": "SAME_AS_LATE_LONDON_FLOW", "entry": "NEXT_COMPLETED_15_MINUTE_OPEN", "stop": "MAX_ATR14_OR_12_6E_TICKS", "target_r": 1.5, "maximum_horizon_m15_bars": 12, "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE"},
+  "controls": [{"control_id": "OPPOSITE_DIRECTION_SAME_EVENT", "definition": "Reverse the signed-flow direction at the identical entry."}, {"control_id": "UNSIGNED_VOLUME_SHOCK", "definition": "Use the same total-volume threshold without signed-flow agreement."}],
+  "metrics": {"primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_CONTROLS", "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "CALENDAR_MONTH_COUNT"]},
+  "review_gates": {"minimum_resolved_independent_treatment_episodes": 60, "minimum_calendar_months": 18, "treatment_average_net_r_must_be_positive": true, "lift_over_each_control_must_be_positive": true, "review_is_not_promotion": true},
+  "multiple_comparisons_policy": {"primary_hypothesis_count": 1, "parameter_sweeps_allowed": false},
+  "stopping_rules": {"no_early_success_declaration": true, "no_candle_sign_flow_proxy": true, "missing_aggressor_data_blocks_evaluation": true},
+  "authority": {"automatic_approval": false, "automatic_execution": false, "downstream_activation": false, "order_authority": false}
+}
