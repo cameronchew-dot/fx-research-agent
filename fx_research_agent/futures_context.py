@@ -23,6 +23,7 @@ FUTURES_DATA_CLASSES = {
     "CME_FX_ROLL_SCHEDULE",
     "CME_FX_CANONICAL_STATISTICS",
     "CME_FX_OUTRIGHT_DEFINITIONS",
+    "CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE",
 }
 
 SUPPORTED_PRODUCTS = {"6E", "6J", "6A"}
@@ -169,6 +170,40 @@ def _validate_causal_continuous(
     return payload
 
 
+def _validate_causal_open_interest_state(
+    manifest: dict[str, Any], payload: dict[str, Any], payload_path: Path | None
+) -> dict[str, Any]:
+    product = str(payload.get("canonical_product") or "")
+    if product not in SUPPORTED_PRODUCTS or str(manifest.get("instrument")) != product:
+        raise ValueError("causal open-interest product must match the manifest")
+    algorithm = payload.get("algorithm_spec")
+    if not isinstance(algorithm, dict) or algorithm.get("information_cutoff") != "STRICTLY_BEFORE_TARGET_SESSION_OPEN":
+        raise ValueError("causal open-interest state requires a strict pre-session cutoff")
+    if algorithm.get("comparison") != "LATEST_TWO_DISTINCT_REFERENCE_DATES_FOR_SAME_SELECTED_CONTRACT":
+        raise ValueError("causal open-interest state must compare the same selected contract")
+    authority = payload.get("authority")
+    if not isinstance(authority, dict) or authority.get("execution_authority") is not False:
+        raise ValueError("causal open-interest state cannot have execution authority")
+    classes = {str(value) for value in manifest.get("data_classes", [])}
+    if classes != {"CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE"}:
+        raise ValueError("causal open-interest manifest must declare only its derived data class")
+    outputs = payload.get("outputs")
+    if not isinstance(outputs, list) or len(outputs) != 1 or outputs[0].get("data_class") not in classes:
+        raise ValueError("causal open-interest payload output is incomplete")
+    if payload_path is not None:
+        root = payload_path.parent.resolve()
+        item = outputs[0]
+        output_path = (root / str(item.get("path") or "")).resolve()
+        if output_path.parent != root or not output_path.is_file():
+            raise ValueError("causal open-interest output is missing or outside its immutable package")
+        if output_path.stat().st_size != int(item.get("size_bytes") or -1):
+            raise ValueError("causal open-interest output size mismatch")
+        digest = hashlib.sha256(output_path.read_bytes()).hexdigest()
+        if digest != item.get("sha256"):
+            raise ValueError("causal open-interest output checksum mismatch")
+    return payload
+
+
 def validate_futures_payload(
     manifest: dict[str, Any], payload: Any, payload_path: Path | None = None
 ) -> dict[str, Any]:
@@ -178,6 +213,8 @@ def validate_futures_payload(
         return _validate_databento_package(manifest, payload, payload_path)
     if payload.get("schema") == "CME_FX_CAUSAL_CONTINUOUS_V1":
         return _validate_causal_continuous(manifest, payload, payload_path)
+    if payload.get("schema") == "CME_FX_CAUSAL_OPEN_INTEREST_STATE_V1":
+        return _validate_causal_open_interest_state(manifest, payload, payload_path)
     if payload.get("schema") != "CME_FX_CONTEXT_EXPORT_V1":
         raise ValueError("unsupported CME FX context payload schema")
     product = str(payload.get("canonical_product") or "")

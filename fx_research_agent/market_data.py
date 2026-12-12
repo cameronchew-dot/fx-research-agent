@@ -97,6 +97,7 @@ def validate_manifest(manifest_path: Path) -> dict[str, Any]:
         "CME_FX_ROLL_SCHEDULE",
         "CME_FX_CANONICAL_STATISTICS",
         "CME_FX_OUTRIGHT_DEFINITIONS",
+        "CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE",
     }:
         from .futures_context import validate_futures_payload
 
@@ -130,6 +131,7 @@ def register_manifest(connection, manifest_path: Path) -> dict[str, Any]:
             "CME_FX_ROLL_SCHEDULE",
             "CME_FX_CANONICAL_STATISTICS",
             "CME_FX_OUTRIGHT_DEFINITIONS",
+            "CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE",
         })
     )
     usable = manifest["freshness_status"] == "FRESH" and (

@@ -1,0 +1,24 @@
+{
+  "schema": "FX_RESEARCH_BATCH_V1",
+  "batch_id": "BATCH_EUR_IDIOSYNCRATIC_RESIDUAL_REVERSION_V1",
+  "created_at_utc": "2026-12-11T08:00:00Z",
+  "title": "EUR/USD idiosyncratic residual reversion confirmation",
+  "instrument": "EUR_USD",
+  "maximum_active_campaigns": 1,
+  "campaign_ids": [
+    "CAMPAIGN_EUR_IDIOSYNCRATIC_RESIDUAL_REVERSION_V1"
+  ],
+  "multiplicity_policy": {
+    "method": "HOLM_BONFERRONI",
+    "familywise_alpha": 0.05,
+    "hypothesis_budget": 1,
+    "post_hoc_campaign_substitution_allowed": false,
+    "descriptive_results_do_not_consume_confirmation_alpha": true
+  },
+  "authority": {
+    "automatic_campaign_addition": false,
+    "automatic_approval": false,
+    "automatic_promotion": false,
+    "downstream_authority": false
+  }
+}
