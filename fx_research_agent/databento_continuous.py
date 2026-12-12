@@ -315,10 +315,10 @@ def build_roll_schedule(aggregates: pd.DataFrame, product: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=[field.name for field in SCHEDULE_SCHEMA])
 
 
-def discover_packages(package_root: Path, product: str) -> dict[str, PackageRef]:
+def discover_packages(package_root: Path, product: str) -> dict[str, list[PackageRef]]:
     if product not in SUPPORTED_PRODUCTS:
         raise ValueError(f"unsupported CME FX product: {product}")
-    found: dict[str, PackageRef] = {}
+    found: dict[str, list[PackageRef]] = {}
     for payload_path in sorted(package_root.glob("*/*.package-index.payload.json")):
         payload = json.loads(payload_path.read_text(encoding="utf-8"))
         if payload.get("canonical_product") != product:
@@ -331,9 +331,7 @@ def discover_packages(package_root: Path, product: str) -> dict[str, PackageRef]
             payload_path.name.replace(".package-index.payload.json", ".market.manifest.json")
         )
         manifest = validate_manifest(manifest_path)
-        if category in found:
-            raise ValueError(f"multiple {category} packages found for {product}")
-        found[category] = PackageRef(
+        found.setdefault(category, []).append(PackageRef(
             product=product,
             source_schema=source_schema,
             package_dir=payload_path.parent,
@@ -341,11 +339,46 @@ def discover_packages(package_root: Path, product: str) -> dict[str, PackageRef]
             manifest_path=manifest_path,
             payload=payload,
             manifest=manifest,
-        )
+        ))
     missing = sorted({"bars", "statistics", "definition"} - set(found))
     if missing:
         raise ValueError(f"missing Databento packages for {product}: {missing}")
+    for category in found:
+        found[category].sort(key=lambda item: (item.manifest["window_start_utc"], item.manifest["manifest_id"]))
+    validate_package_coverage(found)
     return found
+
+
+def validate_package_coverage(
+    packages: dict[str, list[PackageRef]],
+) -> dict[str, dict[str, str]]:
+    """Require gap-free, non-overlapping immutable windows per source category."""
+    coverage: dict[str, dict[str, str]] = {}
+    for category, references in sorted(packages.items()):
+        if not references:
+            raise ValueError(f"no {category} packages supplied")
+        previous_end: pd.Timestamp | None = None
+        for reference in references:
+            start = pd.Timestamp(reference.manifest["window_start_utc"])
+            end = pd.Timestamp(reference.manifest["window_end_utc"])
+            start = start.tz_localize("UTC") if start.tzinfo is None else start.tz_convert("UTC")
+            end = end.tz_localize("UTC") if end.tzinfo is None else end.tz_convert("UTC")
+            if end <= start:
+                raise ValueError(
+                    f"invalid {category} package window for {reference.manifest['manifest_id']}"
+                )
+            if previous_end is not None and start != previous_end:
+                relation = "overlap" if start < previous_end else "gap"
+                raise ValueError(
+                    f"{category} package {relation}: expected {previous_end.isoformat()}, "
+                    f"received {start.isoformat()}"
+                )
+            previous_end = end
+        coverage[category] = {
+            "window_start_utc": str(references[0].manifest["window_start_utc"]),
+            "window_end_utc": str(references[-1].manifest["window_end_utc"]),
+        }
+    return coverage
 
 
 def iter_dbn_frames(reference: PackageRef) -> Iterator[pd.DataFrame]:
@@ -358,20 +391,26 @@ def iter_dbn_frames(reference: PackageRef) -> Iterator[pd.DataFrame]:
             yield from converted
 
 
-def _excluded_utc_dates(packages: dict[str, PackageRef]) -> list[str]:
+def iter_package_frames(references: Iterable[PackageRef]) -> Iterator[pd.DataFrame]:
+    for reference in references:
+        yield from iter_dbn_frames(reference)
+
+
+def _excluded_utc_dates(packages: dict[str, list[PackageRef]]) -> list[str]:
     values = {
         str(value)
-        for reference in packages.values()
+        for references in packages.values()
+        for reference in references
         for value in reference.payload.get("quality", {}).get("excluded_dates", [])
     }
     return sorted(values)
 
 
 def load_definitions(
-    reference: PackageRef, product: str, excluded_utc: set[str]
+    references: Iterable[PackageRef], product: str, excluded_utc: set[str]
 ) -> tuple[pd.DataFrame, dict[str, dict[str, Any]]]:
     parts: list[pd.DataFrame] = []
-    for source in iter_dbn_frames(reference):
+    for source in iter_package_frames(references):
         frame = source.reset_index()
         available_column = source.index.name or "ts_recv"
         if available_column not in frame:
@@ -447,12 +486,12 @@ def _prepare_bar_frame(
 
 
 def aggregate_sessions(
-    reference: PackageRef,
+    references: Iterable[PackageRef],
     contracts: dict[str, dict[str, Any]],
     excluded_sessions: set[date],
 ) -> pd.DataFrame:
     parts: list[pd.DataFrame] = []
-    for source in iter_dbn_frames(reference):
+    for source in iter_package_frames(references):
         frame = _prepare_bar_frame(source, contracts, excluded_sessions)
         if frame.empty:
             continue
@@ -492,7 +531,7 @@ def _normalized_bar_columns(frame: pd.DataFrame, product: str) -> pd.DataFrame:
 
 
 def write_continuous_bars(
-    reference: PackageRef,
+    references: Iterable[PackageRef],
     product: str,
     contracts: dict[str, dict[str, Any]],
     excluded_sessions: set[date],
@@ -507,7 +546,7 @@ def write_continuous_bars(
             "previous_symbol", "adjustment_factor", "adjustment_status",
         )
     }
-    for source in iter_dbn_frames(reference):
+    for source in iter_package_frames(references):
         frame = _prepare_bar_frame(source, contracts, excluded_sessions)
         if frame.empty:
             continue
@@ -551,7 +590,7 @@ def _normalized_stat_type(product: str, stat_type: pd.Series) -> pd.Series:
 
 
 def write_statistics(
-    reference: PackageRef,
+    references: Iterable[PackageRef],
     product: str,
     contracts: dict[str, dict[str, Any]],
     excluded_utc: set[str],
@@ -561,7 +600,7 @@ def write_statistics(
 ) -> None:
     selection_map = dict(zip(schedule["session_date"], schedule["selected_symbol"]))
     first_available_map = {key: value["first_available_at"] for key, value in contracts.items()}
-    for source in iter_dbn_frames(reference):
+    for source in iter_package_frames(references):
         frame = source.reset_index()
         available_column = source.index.name or "ts_recv"
         frame["available_at_utc"] = pd.to_datetime(frame[available_column], utc=True)
@@ -625,18 +664,20 @@ def _output_entry(root: Path, path: Path, data_class: str, rows: int) -> dict[st
 
 def build_product(package_root: Path, output_root: Path, product: str) -> dict[str, Any]:
     packages = discover_packages(package_root, product)
+    coverage = validate_package_coverage(packages)
     excluded_utc = _excluded_utc_dates(packages)
     excluded_sessions = excluded_session_dates(excluded_utc)
     source_packages = []
-    for category, reference in sorted(packages.items()):
-        source_packages.append({
-            "category": category,
-            "source_schema": reference.source_schema,
-            "source_job_id": reference.payload["source_job_id"],
-            "manifest_id": reference.manifest["manifest_id"],
-            "manifest_sha256": sha256_file(reference.manifest_path),
-            "payload_sha256": reference.manifest["payload_sha256"],
-        })
+    for category, references in sorted(packages.items()):
+        for reference in references:
+            source_packages.append({
+                "category": category,
+                "source_schema": reference.source_schema,
+                "source_job_id": reference.payload["source_job_id"],
+                "manifest_id": reference.manifest["manifest_id"],
+                "manifest_sha256": sha256_file(reference.manifest_path),
+                "payload_sha256": reference.manifest["payload_sha256"],
+            })
     identity = {
         "product": product,
         "algorithm_spec": ALGORITHM_SPEC,
@@ -699,10 +740,10 @@ def build_product(package_root: Path, output_root: Path, product: str) -> dict[s
             ),
         ]
         source_window_start = max(
-            str(reference.manifest["window_start_utc"]) for reference in packages.values()
+            item["window_start_utc"] for item in coverage.values()
         )
         source_window_end = min(
-            str(reference.manifest["window_end_utc"]) for reference in packages.values()
+            item["window_end_utc"] for item in coverage.values()
         )
         payload = {
             "schema": ALGORITHM_VERSION,

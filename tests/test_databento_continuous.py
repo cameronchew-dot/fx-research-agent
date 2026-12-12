@@ -1,17 +1,60 @@
 import unittest
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 
 from fx_research_agent.databento_continuous import (
+    PackageRef,
     build_roll_schedule,
     cme_session_date,
     excluded_session_dates,
     normalize_ohlc,
+    validate_package_coverage,
 )
 
 
 class DatabentoContinuousTests(unittest.TestCase):
+    @staticmethod
+    def _reference(manifest_id: str, start: str, end: str) -> PackageRef:
+        return PackageRef(
+            product="6E",
+            source_schema="ohlcv-1m",
+            package_dir=Path("."),
+            payload_path=Path("payload.json"),
+            manifest_path=Path("manifest.json"),
+            payload={"source_job_id": manifest_id},
+            manifest={
+                "manifest_id": manifest_id,
+                "window_start_utc": start,
+                "window_end_utc": end,
+            },
+        )
+
+    def test_incremental_windows_must_be_exactly_contiguous(self) -> None:
+        references = [
+            self._reference("ONE", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+            self._reference("TWO", "2026-02-01T00:00:00Z", "2026-03-01T00:00:00Z"),
+        ]
+        coverage = validate_package_coverage({"bars": references})
+        self.assertEqual(coverage["bars"]["window_end_utc"], "2026-03-01T00:00:00Z")
+
+    def test_incremental_window_gap_is_rejected(self) -> None:
+        references = [
+            self._reference("ONE", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+            self._reference("TWO", "2026-02-02T00:00:00Z", "2026-03-01T00:00:00Z"),
+        ]
+        with self.assertRaisesRegex(ValueError, "package gap"):
+            validate_package_coverage({"bars": references})
+
+    def test_incremental_window_overlap_is_rejected(self) -> None:
+        references = [
+            self._reference("ONE", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+            self._reference("TWO", "2026-01-31T00:00:00Z", "2026-03-01T00:00:00Z"),
+        ]
+        with self.assertRaisesRegex(ValueError, "package overlap"):
+            validate_package_coverage({"bars": references})
+
     def test_six_j_ohlc_inversion_swaps_high_and_low(self) -> None:
         normalized = normalize_ohlc("6J", 0.0065, 0.0066, 0.0064, 0.00655)
         self.assertAlmostEqual(normalized[0], 1 / 0.0065)

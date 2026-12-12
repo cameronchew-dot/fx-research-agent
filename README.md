@@ -508,6 +508,42 @@ must record first ingestion time and reject stale or retroactive context. The
 historical Databento packages do not update themselves; a current data source
 is required before this export can accumulate forward evidence.
 
+Incremental CME history can be extended without replacing the original immutable
+packages. First inspect the exact missing windows without making an API call:
+
+```bash
+python3 ops/databento_incremental_refresh.py plan \
+  --product 6E --end 2026-12-15T00:00:00Z
+```
+
+Add `--price` to query Databento for the current cost. Pricing never submits a
+job. A purchase remains a separate manual action and requires both the explicit
+spending switch and a hard cap:
+
+```bash
+python3 ops/databento_incremental_refresh.py submit \
+  --product 6E --end 2026-12-15T00:00:00Z \
+  --max-total-cost-usd 5.00 --submit
+```
+
+After the provider jobs complete, download their job IDs and ingest all three
+package directories together:
+
+```bash
+python3 ops/databento_incremental_refresh.py download \
+  GLBX-BARS GLBX-STATS GLBX-DEFS --output-dir ~/Downloads/databento-refresh
+python3 ops/databento_incremental_refresh.py ingest \
+  ~/Downloads/databento-refresh/GLBX-BARS \
+  ~/Downloads/databento-refresh/GLBX-STATS \
+  ~/Downloads/databento-refresh/GLBX-DEFS --product 6E
+```
+
+Ingest verifies checksums, requires every category to begin exactly where its
+previous immutable window ended, rebuilds and registers the causal continuous
+series, then rebuilds and registers the daily open-interest state. Overlaps and
+gaps are rejected. This workflow is deliberately unscheduled so research
+automation can never spend Databento credits unattended.
+
 The versioned builder admits outright futures only, defines CME sessions at
 17:00 America/Chicago, selects each target session's contract from the previous
 valid completed session's volume leader, and ratio-adjusts rolls using only
