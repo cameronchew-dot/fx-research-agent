@@ -1,0 +1,78 @@
+{
+  "schema": "FX_RESEARCH_CAMPAIGN_V1",
+  "campaign_id": "CAMPAIGN_EUR_CME_BEARISH_PRICE_OI_BUILD_FORWARD_V2",
+  "hypothesis_id": "HYP_EUR_CME_BEARISH_PRICE_OI_BUILD_FORWARD_V2",
+  "created_at_utc": "2026-12-12T04:31:00Z",
+  "state": "DRAFT",
+  "title": "6E bearish price and position-building continuation",
+  "instrument": "6E",
+  "mechanism_class": "BEARISH_PRICE_OPEN_INTEREST_POSITION_BUILD_CONTINUATION",
+  "research_question": "Do strictly future large down 6E sessions with rising causal selected-contract open interest continue lower after realistic costs?",
+  "null_hypothesis": "The frozen bearish price-plus-rising-OI condition has non-positive net expectancy or no lift over either locked control.",
+  "required_data_classes": ["CME_FX_CONTINUOUS_BARS", "CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE"],
+  "population": {
+    "source": "FORWARD_CME_BEARISH_PRICE_OI_BUILD_AFTER_PREDECLARATION_V2",
+    "decision_time_start_exclusive": "2026-12-12T04:31:00Z",
+    "historical_discovery_rows_permitted": 0,
+    "sealed_v1_rows_permitted": 0
+  },
+  "independence_unit": {
+    "unit": "FIRST_SIGNAL_PER_CME_SESSION_WITH_THREE_SESSION_NON_OVERLAP",
+    "overlapping_horizons_allowed": false
+  },
+  "exact_specification": {
+    "frozen_at_utc": "2026-12-12T04:31:00Z",
+    "price_condition": "ADJUSTED_SESSION_CLOSE_MINUS_OPEN_AT_MOST_NEGATIVE_0_50_X_PRIOR_ATR20",
+    "open_interest_condition": "POSITIVE_CHANGE_AT_LEAST_0_50_X_PREVIOUS_60_CAUSAL_SESSION_MEDIAN_ABSOLUTE_CHANGE",
+    "direction": "SHORT",
+    "entry": "NEXT_CME_SESSION_OPEN",
+    "stop": "PRIOR_ATR20",
+    "target_r": 1.5,
+    "maximum_horizon_sessions": 3,
+    "same_bar_tie_policy": "STOP_FIRST_CONSERVATIVE",
+    "cost_model": {
+      "round_trip_slippage_ticks": 2,
+      "round_trip_commission_usd": 5.0,
+      "round_trip_price_cost": 0.00014
+    }
+  },
+  "controls": [
+    {
+      "control_id": "OPPOSITE_DIRECTION_SAME_EVENT",
+      "definition": "Trade long at the identical entry with identical risk and cost assumptions."
+    },
+    {
+      "control_id": "MATCHED_LARGE_DOWN_SESSION_WITHOUT_RISING_OI_CONFIRMATION",
+      "definition": "Trade the same bearish continuation geometry after qualifying large down sessions that do not meet the rising-OI threshold."
+    }
+  ],
+  "metrics": {
+    "primary": "AVERAGE_NET_R_AND_LIFT_OVER_BOTH_CONTROLS",
+    "secondary": ["MEDIAN_NET_R", "POSITIVE_NET_R_RATE", "CALENDAR_MONTH_COUNT", "WORST_MONTH_AVERAGE_NET_R"]
+  },
+  "review_gates": {
+    "minimum_resolved_independent_treatment_episodes": 30,
+    "minimum_calendar_months": 18,
+    "treatment_average_net_r_must_be_positive": true,
+    "treatment_median_net_r_must_be_nonnegative": true,
+    "lift_over_each_control_must_be_positive": true,
+    "review_is_not_promotion": true
+  },
+  "multiple_comparisons_policy": {
+    "primary_hypothesis_count": 1,
+    "parameter_sweeps_allowed": false,
+    "discovery_quadrant_reuse_allowed": false
+  },
+  "stopping_rules": {
+    "no_early_success_declaration": true,
+    "no_post_result_threshold_changes": true,
+    "new_data_after_frozen_at_required": true,
+    "historical_v1_events_cannot_count": true
+  },
+  "authority": {
+    "automatic_approval": false,
+    "automatic_execution": false,
+    "downstream_activation": false,
+    "order_authority": false
+  }
+}

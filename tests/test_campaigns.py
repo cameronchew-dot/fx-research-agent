@@ -198,6 +198,20 @@ class CampaignTests(unittest.TestCase):
             1,
         )
 
+    def test_named_human_can_park_failed_draft_without_approving_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            registered = register_campaign(self.connection, self._path(Path(directory)))
+        result = park_campaign(
+            self.connection,
+            "CAMPAIGN_1",
+            expected_payload_hash=registered["campaign_payload_hash"],
+            parked_by="CAMERON",
+            reason="Sealed pre-approval research failed",
+            parked_at_utc="2026-10-13T02:00:00Z",
+        )
+        self.assertEqual(result["state"], "PARKED")
+        self.assertEqual(self.connection.execute("SELECT COUNT(*) FROM experiment_specs").fetchone()[0], 0)
+
     def test_readiness_combines_market_and_forward_evidence_manifests(self):
         with tempfile.TemporaryDirectory() as directory:
             registered = register_campaign(self.connection, self._path(Path(directory)))

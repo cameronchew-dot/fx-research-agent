@@ -718,6 +718,21 @@
       "next_action": "REGISTER_IMMUTABLE_DRAFT_AND_REQUIRE_EXACT_HASH_APPROVAL_BEFORE_EVALUATION"
     },
     {
+      "hypothesis_id": "HYP_EUR_CME_BEARISH_PRICE_OI_BUILD_FORWARD_V2",
+      "proposed_at_utc": "2026-12-12T04:31:00Z",
+      "proposed_by": "OPERATOR_AND_CODEX_POST_SEALED_DISCOVERY",
+      "state": "PROPOSED",
+      "hypothesis_type": "FORWARD_CME_POSITION_BUILD_CONFIRMATION",
+      "classification": "SIGNAL",
+      "priority": 48,
+      "statement": "After a large down 6E session with a causally known increase in selected-contract open interest, bearish continuation may retain positive net expectancy over the next three CME sessions.",
+      "data_requirements": ["CME_FX_CONTINUOUS_BARS", "CME_FX_CAUSAL_DAILY_OPEN_INTEREST_STATE"],
+      "dependencies": ["STRICTLY_POST_PREDECLARATION_EVENTS", "CAUSAL_SELECTED_CONTRACT_OPEN_INTEREST", "FROZEN_COST_MODEL", "PAIRED_CONTROLS"],
+      "expected_frequency": "SIX_TO_TWELVE_EVENTS_PER_YEAR",
+      "overlap_notes": "This is a new forward-only hypothesis motivated by a descriptive sealed quadrant; none of the discovery or sealed-history rows may count as confirmation.",
+      "next_action": "REGISTER_IMMUTABLE_DRAFT_AND_WAIT_FOR_NEW_CME_DATA_BEFORE_EXACT_HASH_APPROVAL"
+    },
+    {
       "hypothesis_id": "HYP_EUR_IMM_ROLL_SPOT_BASIS_V1",
       "proposed_at_utc": "2026-12-11T06:51:13Z",
       "proposed_by": "OPERATOR_AND_CODEX_PREDECLARED_MECHANISM",

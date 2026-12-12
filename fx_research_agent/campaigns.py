@@ -281,8 +281,8 @@ def park_campaign(
     if not reason.strip():
         raise ValueError("parking requires a reason")
     current = campaign_state(connection, campaign_id)
-    if current != "APPROVED":
-        raise ValueError(f"campaign parking requires APPROVED state, found {current}")
+    if current not in {"DRAFT", "APPROVED"}:
+        raise ValueError(f"campaign parking requires DRAFT or APPROVED state, found {current}")
     occurred_at = parked_at_utc or utc_now()
     event = {
         "event_type": "CAMPAIGN_PARKED",
