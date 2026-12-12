@@ -1,0 +1,32 @@
+{
+  "schema": "CME_FX_PRICE_OPEN_INTEREST_EVALUATION_PROTOCOL_V1",
+  "protocol_id": "PROTOCOL_EUR_CME_PRICE_OPEN_INTEREST_STATE_V1",
+  "created_at_utc": "2026-12-11T09:00:00Z",
+  "campaign_id": "CAMPAIGN_EUR_CME_PRICE_OPEN_INTEREST_STATE_V1",
+  "campaign_file_sha256": "6020395fe565b54002e359b7403bbfd73cf5e81aa901e27da99f978c310ef389",
+  "continuous_build_id": "B4E29C6EA1D8FC3D4AA7",
+  "continuous_manifest_sha256": "f58afd95f09663a126407823a1d45bfffb454c4edae22f0a94e09c732cb50156",
+  "open_interest_state_build_id": "4656601E9744468F0055",
+  "open_interest_state_manifest_sha256": "7e380ff9dbd647f7a0fd7994eefbc17fbec90d8a04dd6cefdd830a60ef288236",
+  "daily_price_definition": "ADJUSTED_SESSION_CLOSE_MINUS_ADJUSTED_SESSION_OPEN",
+  "atr_definition": "MEAN_TRUE_RANGE_OF_PREVIOUS_20_COMPLETED_CME_SESSIONS",
+  "open_interest_baseline": "MEDIAN_OF_PREVIOUS_60_CAUSAL_ABSOLUTE_OPEN_INTEREST_CHANGES",
+  "minimum_complete_atr_sessions": 20,
+  "minimum_complete_open_interest_changes": 60,
+  "cost_model": {
+    "contract": "6E",
+    "minimum_tick_price": 0.00005,
+    "round_trip_slippage_ticks": 2,
+    "round_trip_commission_usd": 5.0,
+    "contract_notional_eur": 125000,
+    "round_trip_price_cost": 0.00014
+  },
+  "partition_policy": "CAMPAIGN_LOCKED_DEVELOPMENT_AND_SEALED_CONFIRMATION_DATES",
+  "sealed_window_access": "PERMITTED_ONCE_BY_THIS_PRE_RESULT_PROTOCOL",
+  "authority": {
+    "research_only": true,
+    "automatic_campaign_approval": false,
+    "automatic_promotion": false,
+    "paper_or_live_authority": false
+  }
+}
