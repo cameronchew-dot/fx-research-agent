@@ -345,6 +345,9 @@ def campaign_data_readiness(connection, campaign_id: str) -> dict[str, Any]:
     required = {str(value) for value in campaign["required_data_classes"]}
     instruments = campaign_instruments(campaign)
     available_by_instrument: dict[str, set[str]] = {instrument: set() for instrument in instruments}
+    class_window_end_by_instrument: dict[str, dict[str, str]] = {
+        instrument: {} for instrument in instruments
+    }
     windows: list[tuple[str, str]] = []
     for table in ("market_data_manifests", "evidence_manifests"):
         for manifest_row in connection.execute(
@@ -355,7 +358,15 @@ def campaign_data_readiness(connection, campaign_id: str) -> dict[str, Any]:
             if instrument not in available_by_instrument:
                 continue
             declared = {str(value) for value in manifest.get("data_classes", [])}
-            available_by_instrument[instrument].update(_expanded_data_classes(declared))
+            expanded = _expanded_data_classes(declared)
+            available_by_instrument[instrument].update(expanded)
+            window_end = str(manifest.get("window_end_utc") or "")
+            for data_class in expanded:
+                if window_end:
+                    class_window_end_by_instrument[instrument][data_class] = max(
+                        class_window_end_by_instrument[instrument].get(data_class, ""),
+                        window_end,
+                    )
             windows.append(
                 (
                     str(manifest.get("window_start_utc") or ""),
@@ -371,10 +382,22 @@ def campaign_data_readiness(connection, campaign_id: str) -> dict[str, Any]:
     missing_instruments = sorted(missing_by_instrument)
     available = set.intersection(*available_by_instrument.values()) if available_by_instrument else set()
     state = campaign_state(connection, campaign_id)
+    population = campaign.get("population") if isinstance(campaign.get("population"), dict) else {}
+    forward_start = str(
+        population.get("decision_time_start_exclusive")
+        or population.get("forward_start_utc")
+        or ""
+    )
+    forward_data_available = not forward_start or all(
+        class_window_end_by_instrument[instrument].get(data_class, "") > forward_start
+        for instrument in instruments
+        for data_class in required
+    )
+    ready = not missing and state == "APPROVED" and forward_data_available
     return {
         "campaign_id": campaign_id,
         "campaign_state": state,
-        "readiness_status": "READY" if not missing and state == "APPROVED" else "BLOCKED",
+        "readiness_status": "READY" if ready else "BLOCKED",
         "required_data_classes": sorted(required),
         "instruments": instruments,
         "available_data_classes": sorted(available),
@@ -387,10 +410,13 @@ def campaign_data_readiness(connection, campaign_id: str) -> dict[str, Any]:
         "usable_manifest_count": len(windows),
         "available_window_start_utc": min((value[0] for value in windows), default=None),
         "available_window_end_utc": max((value[1] for value in windows), default=None),
+        "forward_start_utc_exclusive": forward_start or None,
+        "forward_data_available": forward_data_available,
         "blocks": [
             *( ["campaign_not_human_approved"] if state == "DRAFT" else [] ),
             *( ["campaign_not_active"] if state not in {"DRAFT", "APPROVED"} else [] ),
             *( ["required_data_classes_missing"] if missing else [] ),
+            *( ["forward_data_not_yet_available"] if not forward_data_available else [] ),
         ],
         "automatic_run_allowed": False,
     }

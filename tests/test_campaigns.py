@@ -304,6 +304,60 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(ready["readiness_status"], "READY")
         self.assertEqual(ready["missing_instruments"], [])
 
+    def test_forward_campaign_requires_data_strictly_after_frozen_start(self):
+        payload = campaign_payload()
+        payload["required_data_classes"] = ["COMPLETED_CANDLES"]
+        payload["population"] = {
+            "source": "FORWARD",
+            "decision_time_start_exclusive": "2026-10-13T00:00:00Z",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "campaign.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            registered = register_campaign(self.connection, path)
+        self.connection.execute(
+            "INSERT INTO market_data_manifests VALUES (?,?,?,?,?)",
+            (
+                "M1", "hash",
+                json.dumps({
+                    "instrument": "EUR_USD",
+                    "data_classes": ["COMPLETED_CANDLES"],
+                    "window_start_utc": "2026-10-01T00:00:00Z",
+                    "window_end_utc": "2026-10-13T00:00:00Z",
+                }),
+                "2026-10-13T00:00:00Z", 1,
+            ),
+        )
+        self.connection.commit()
+        approve_campaign(
+            self.connection,
+            "CAMPAIGN_1",
+            expected_payload_hash=registered["campaign_payload_hash"],
+            approved_by="CAMERON",
+            reason="reviewed",
+            approved_at_utc="2026-10-13T01:00:00Z",
+        )
+        blocked = campaign_data_readiness(self.connection, "CAMPAIGN_1")
+        self.assertIn("forward_data_not_yet_available", blocked["blocks"])
+        self.assertFalse(blocked["forward_data_available"])
+        self.connection.execute(
+            "INSERT INTO market_data_manifests VALUES (?,?,?,?,?)",
+            (
+                "M2", "hash2",
+                json.dumps({
+                    "instrument": "EUR_USD",
+                    "data_classes": ["COMPLETED_CANDLES"],
+                    "window_start_utc": "2026-10-13T00:00:00Z",
+                    "window_end_utc": "2026-10-14T00:00:00Z",
+                }),
+                "2026-10-14T00:00:00Z", 1,
+            ),
+        )
+        self.connection.commit()
+        ready = campaign_data_readiness(self.connection, "CAMPAIGN_1")
+        self.assertEqual(ready["readiness_status"], "READY")
+        self.assertTrue(ready["forward_data_available"])
+
 
 if __name__ == "__main__":
     unittest.main()
