@@ -247,7 +247,7 @@ class ExperimentTests(unittest.TestCase):
         self.assertFalse(second["inserted"])
         self.assertEqual(
             first["evaluation_logic_version"],
-            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V4",
+            "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V5",
         )
         self.assertEqual(first["independent_episode_count"], 3)
         self.assertFalse(first["outcome_sources_pooled"])

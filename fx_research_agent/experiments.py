@@ -10,6 +10,10 @@ from typing import Any
 from .campaigns import campaign_data_readiness, campaign_state
 from .campaign_reviews import latest_campaign_review
 from .asia_range_compression import build_market_evaluation
+from .cme_bearish_oi_forward import (
+    SOURCE as CME_BEARISH_OI_FORWARD_SOURCE,
+    build_cme_bearish_oi_evaluation,
+)
 from .market_mechanism_forward import (
     MARKET_MECHANISM_SOURCES,
     build_market_mechanism_evaluation,
@@ -19,7 +23,7 @@ from .market_data import resolve_payload_path, validate_manifest as validate_mar
 from .storage import canonical_json, insert_immutable, payload_hash
 
 
-EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V4"
+EVALUATION_LOGIC_VERSION = "FX_RESEARCH_EXPERIMENT_EVALUATION_LOGIC_V5"
 
 
 def utc_now() -> str:
@@ -788,6 +792,16 @@ def build_evaluation(
     requested_evaluation_time = evaluated_at_utc or utc_now()
     approval_time = str(experiment["approved_at_utc"])
     source = campaign["population"].get("source")
+    if source == CME_BEARISH_OI_FORWARD_SOURCE:
+        if market_inbox_dir is None:
+            raise ValueError("CME forward campaign evaluation requires a market data root")
+        return build_cme_bearish_oi_evaluation(
+            connection,
+            campaign,
+            experiment,
+            market_inbox_dir,
+            evaluated_at_utc=requested_evaluation_time,
+        )
     if source in MARKET_MECHANISM_SOURCES:
         if market_inbox_dir is None:
             raise ValueError("raw-market campaign evaluation requires a market inbox")
