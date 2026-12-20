@@ -42,6 +42,13 @@ the production runtime. They schedule bot and agent exports, immutable research
 ingestion, daily campaign evaluation, and weekly governed proposals. None of
 these units has broker credentials or order authority.
 
+The weekly Databento price check runs after Friday close and reports any 6E,
+6J, or 6A refresh gap plus its estimated cost. It cannot submit jobs or spend
+credit. Submission remains an explicit operator action with a reviewed dollar
+cap. A completed manual ingest rebuilds the continuous/OI datasets, reconciles
+approved campaigns, and sends a low-noise notification only for a new
+independent episode or a crossed sample gate.
+
 All supervisor commands sharing the research database are serialized through
 an advisory lock. `FX_RESEARCH_DB_LOCK_TIMEOUT_SECONDS` controls how long a
 job waits for another supervisor job (default: 1800 seconds), while
@@ -116,6 +123,8 @@ python3 ops/research_supervisor.py tokyo-fix-reversal
 python3 ops/research_supervisor.py falling-price-impact-reversal
 python3 ops/research_supervisor.py rising-price-impact-continuation
 python3 ops/research_supervisor.py spot-leads-6e-catchup
+python3 ops/databento_refresh_monitor.py --notify
+python3 ops/databento_incremental_refresh.py ingest DOWNLOAD_DIR --product 6E
 ```
 
 ## Universal family context V2

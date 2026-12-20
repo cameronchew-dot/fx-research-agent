@@ -212,6 +212,9 @@ def refresh_approved_campaigns(
         ).fetchone()
         campaign = json.loads(campaign_row["payload_json"])
         previous = _latest_progress(connection, campaign_id)
+        previous_episode_count = int(
+            previous.get("independent_episode_count", 0) if previous else 0
+        )
         if (
             trigger == "EVIDENCE_SYNC_THRESHOLD_CHECK"
             and not _campaign_matches_evidence_change(
@@ -229,6 +232,8 @@ def refresh_approved_campaigns(
                         if previous
                         else 0
                     ),
+                    "previous_independent_episode_count": previous_episode_count,
+                    "new_independent_episode_count": 0,
                     "sample_gate_reached": bool(
                         previous.get("sample_gate_reached", False)
                         if previous
@@ -249,6 +254,8 @@ def refresh_approved_campaigns(
                     "campaign_id": campaign_id,
                     "progress_snapshot_inserted": False,
                     "independent_episode_count": 0,
+                    "previous_independent_episode_count": previous_episode_count,
+                    "new_independent_episode_count": 0,
                     "sample_gate_reached": False,
                     "sample_gate_crossed_now": False,
                     "evaluation_refreshed": False,
@@ -276,6 +283,8 @@ def refresh_approved_campaigns(
                     "campaign_id": campaign_id,
                     "progress_snapshot_inserted": False,
                     "independent_episode_count": previous["independent_episode_count"],
+                    "previous_independent_episode_count": previous_episode_count,
+                    "new_independent_episode_count": 0,
                     "sample_gate_reached": previous["sample_gate_reached"],
                     "sample_gate_crossed_now": False,
                     "evaluation_refreshed": False,
@@ -325,6 +334,16 @@ def refresh_approved_campaigns(
                 "campaign_id": campaign_id,
                 "progress_snapshot_inserted": inserted,
                 "independent_episode_count": evaluation["independent_episode_count"],
+                "previous_independent_episode_count": previous_episode_count,
+                "new_independent_episode_count": (
+                    max(
+                        0,
+                        int(evaluation["independent_episode_count"])
+                        - previous_episode_count,
+                    )
+                    if previous is not None
+                    else 0
+                ),
                 "sample_gate_reached": gate_reached,
                 "sample_gate_crossed_now": threshold_crossed,
                 "evaluation_refreshed": run is not None,

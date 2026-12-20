@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from fx_research_agent.cme_open_interest_state import build_state
+from fx_research_agent.automation import refresh_approved_campaigns
 from fx_research_agent.databento_continuous import build_product
 from fx_research_agent.databento_incremental import (
     build_refresh_plan,
@@ -23,7 +24,11 @@ from fx_research_agent.databento_incremental import (
 from fx_research_agent.databento_package import import_package
 from fx_research_agent.market_data import register_manifest
 from fx_research_agent.proposals import load_local_env
-from fx_research_agent.storage import connect
+from fx_research_agent.notifications import (
+    notify_gate_crossings,
+    notify_new_campaign_episodes,
+)
+from fx_research_agent.storage import connect, database_process_lock
 
 
 def _client(env_file: Path) -> db.Historical:
@@ -76,6 +81,11 @@ def main() -> int:
         "--open-interest-root", type=Path, default=ROOT / "data" / "derived" / "cme_open_interest_state"
     )
     ingest_parser.add_argument("--db", type=Path, default=ROOT / "data" / "fx_research_agent.sqlite3")
+    ingest_parser.add_argument(
+        "--skip-campaign-refresh",
+        action="store_true",
+        help="rebuild data without reconciling approved campaigns",
+    )
 
     args = parser.parse_args()
     if args.command == "plan":
@@ -103,29 +113,47 @@ def main() -> int:
         result = {"downloads": downloads}
     else:
         imports = [import_package(path, args.package_root) for path in args.source_dirs]
-        connection = connect(args.db)
-        try:
-            source_registrations = [
-                _register(connection, Path(item["manifest_path"])) for item in imports
-            ]
-            continuous = build_product(args.package_root, args.continuous_root, args.product)
-            continuous["registration"] = _register(
-                connection, Path(continuous["manifest_path"])
-            )
-            open_interest = build_state(
-                Path(continuous["manifest_path"]), args.open_interest_root
-            )
-            open_interest["registration"] = _register(
-                connection, Path(open_interest["manifest_path"])
-            )
-        finally:
-            connection.close()
+        with database_process_lock(args.db):
+            connection = connect(args.db)
+            try:
+                source_registrations = [
+                    _register(connection, Path(item["manifest_path"])) for item in imports
+                ]
+                continuous = build_product(args.package_root, args.continuous_root, args.product)
+                continuous["registration"] = _register(
+                    connection, Path(continuous["manifest_path"])
+                )
+                open_interest = build_state(
+                    Path(continuous["manifest_path"]), args.open_interest_root
+                )
+                open_interest["registration"] = _register(
+                    connection, Path(open_interest["manifest_path"])
+                )
+                campaign_refresh = None
+                notifications = []
+                if not args.skip_campaign_refresh:
+                    campaign_refresh = refresh_approved_campaigns(
+                        connection,
+                        ROOT / "data" / "evidence_inbox",
+                        market_inbox=ROOT / "data" / "inbox",
+                        trigger="MANUAL",
+                    )
+                    notifications.extend(
+                        notify_new_campaign_episodes(connection, campaign_refresh)
+                    )
+                    notifications.extend(
+                        notify_gate_crossings(connection, campaign_refresh)
+                    )
+            finally:
+                connection.close()
         result = {
             "status": "INGESTED_AND_REBUILT",
             "imports": imports,
             "source_registrations": source_registrations,
             "continuous": continuous,
             "open_interest": open_interest,
+            "campaign_refresh": campaign_refresh,
+            "notifications": notifications,
         }
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0

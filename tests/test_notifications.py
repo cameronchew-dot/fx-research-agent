@@ -7,6 +7,7 @@ from fx_research_agent.notifications import (
     notification_status,
     notify_gate_crossings,
     notify_ingest_failures,
+    notify_new_campaign_episodes,
     notify_once,
     notify_proposals_for_review,
 )
@@ -104,6 +105,34 @@ class NotificationTests(unittest.TestCase):
         self.assertEqual(ingest[0]["status"], "SENT")
         self.assertEqual(proposal[0]["status"], "SENT")
         self.assertEqual(len(self.messages), 2)
+
+    def test_only_new_independent_episodes_notify(self):
+        result = {
+            "campaigns": [
+                {
+                    "campaign_id": "C1",
+                    "new_independent_episode_count": 0,
+                    "independent_episode_count": 10,
+                },
+                {
+                    "campaign_id": "C2",
+                    "new_independent_episode_count": 1,
+                    "independent_episode_count": 11,
+                    "run_id": "RUN_11",
+                },
+            ]
+        }
+        with unittest.mock.patch.dict(
+            "os.environ", {"FX_RESEARCH_DISCORD_WEBHOOK_URL": "test"}
+        ):
+            with unittest.mock.patch(
+                "fx_research_agent.notifications._discord_transport", self.transport
+            ):
+                notices = notify_new_campaign_episodes(self.connection, result)
+                repeated = notify_new_campaign_episodes(self.connection, result)
+        self.assertEqual(notices[0]["status"], "SENT")
+        self.assertEqual(repeated[0]["status"], "ALREADY_SENT")
+        self.assertIn("New episodes: 1", self.messages[0])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check weekly CME FX refresh availability after Friday close
+
+[Timer]
+OnCalendar=Sat *-*-* 07:15:00 UTC
+AccuracySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

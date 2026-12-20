@@ -50,6 +50,7 @@ from fx_research_agent.storage import connect, database_process_lock  # noqa: E4
 from fx_research_agent.notifications import (  # noqa: E402
     notification_status,
     notify_gate_crossings,
+    notify_new_campaign_episodes,
     notify_ingest_failures,
     notify_proposals_for_review,
 )
@@ -658,6 +659,9 @@ def main() -> int:
                         "automatic_promotion_allowed": False,
                         "downstream_authority": "NONE",
                     }
+                notifications.extend(
+                    notify_new_campaign_episodes(connection, threshold_refresh)
+                )
                 notifications.extend(notify_gate_crossings(connection, threshold_refresh))
             write_json_atomic(DEFAULT_EVIDENCE_SYNC_STATUS, result)
             write_json_atomic(DEFAULT_EVIDENCE_STATUS, quality)
@@ -742,7 +746,9 @@ def main() -> int:
                 market_inbox=DEFAULT_MARKET_INBOX,
                 trigger=args.trigger,
             )
-            print_json({**result, "notifications": notify_gate_crossings(connection, result)})
+            notifications = notify_new_campaign_episodes(connection, result)
+            notifications.extend(notify_gate_crossings(connection, result))
+            print_json({**result, "notifications": notifications})
         elif args.command == "proposal-cycle":
             result = run_proposal_cycle(connection)
             notifications = notify_proposals_for_review(connection, result)

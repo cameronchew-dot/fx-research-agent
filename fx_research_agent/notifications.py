@@ -124,6 +124,34 @@ def notify_gate_crossings(connection, refresh_result: dict[str, Any]) -> list[di
     return notifications
 
 
+def notify_new_campaign_episodes(
+    connection, refresh_result: dict[str, Any]
+) -> list[dict[str, Any]]:
+    notifications = []
+    for campaign in refresh_result.get("campaigns", []):
+        new_count = int(campaign.get("new_independent_episode_count") or 0)
+        if new_count <= 0:
+            continue
+        campaign_id = str(campaign["campaign_id"])
+        current_count = int(campaign.get("independent_episode_count") or 0)
+        run_id = str(campaign.get("run_id") or f"count-{current_count}")
+        notifications.append(
+            notify_once(
+                connection,
+                event_type="NEW_INDEPENDENT_EPISODE",
+                subject_id=f"{campaign_id}:{run_id}:{current_count}",
+                message=(
+                    "FX Research: new independent evidence\n"
+                    f"Campaign: {campaign_id}\n"
+                    f"New episodes: {new_count}\n"
+                    f"Total independent episodes: {current_count}\n"
+                    "Trading authority: none"
+                ),
+            )
+        )
+    return notifications
+
+
 def notify_proposals_for_review(connection, proposal_result: dict[str, Any]) -> list[dict[str, Any]]:
     notifications = []
     for result in proposal_result.get("results", []):
