@@ -107,7 +107,7 @@ def submit_refresh_plan(
             end=job["end_utc"],
             encoding="dbn",
             compression="zstd",
-            map_symbols=True,
+            map_symbols=False,
             split_duration="month",
             delivery="download",
             stype_in="parent",

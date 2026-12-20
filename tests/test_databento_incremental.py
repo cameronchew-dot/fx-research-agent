@@ -79,6 +79,7 @@ class DatabentoIncrementalTests(unittest.TestCase):
         receipt = submit_refresh_plan(client, plan, max_total_cost_usd=1.50)
         self.assertEqual(len(receipt["submitted_jobs"]), 3)
         self.assertTrue(all(call["stype_in"] == "parent" for call in client.batch.calls))
+        self.assertTrue(all(call["map_symbols"] is False for call in client.batch.calls))
 
     def test_receipt_is_immutable_and_idempotent(self) -> None:
         receipt = {"status": "SUBMITTED", "submitted_jobs": [{"id": "ONE"}]}
